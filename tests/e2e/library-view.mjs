@@ -1,0 +1,22 @@
+// Opens the app with a copy of the real library, inserts a book figure, and screenshots it.
+import { _electron as electron } from 'playwright';
+import * as fs from 'node:fs'; import * as os from 'node:os'; import * as path from 'node:path';
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tkb-lib-')), ud = fs.mkdtempSync(path.join(os.tmpdir(), 'tkb-lib-ud-'));
+fs.cpSync(path.join(os.homedir(), 'Documents/Tarkika Board/Library'), path.join(dataDir, 'Library'), { recursive: true });
+const app = await electron.launch({ args: ['.'], env: { ...process.env, TKB_DATA_DIR: dataDir, TKB_USER_DATA: ud } });
+const win = await app.firstWindow();
+await win.waitForFunction(() => !!window.__tkbBoard);
+await win.waitForTimeout(800);
+const count = await win.locator('.lib-item').count();
+await win.getByPlaceholder('Search images…').fill('transformer');
+await win.waitForTimeout(200);
+const found = await win.locator('.lib-item .lib-name').allTextContents();
+await win.locator('.lib-item').first().click();
+await win.waitForTimeout(800);
+const shapes = await win.evaluate(() => window.__tkbBoard.store.all().map((s) => s.type + ':' + (s.label ?? '')));
+await win.getByPlaceholder('Search images…').fill('');
+await win.waitForTimeout(500);
+await win.screenshot({ path: 'tests/e2e/out/library.png' });
+await app.close();
+fs.rmSync(dataDir, { recursive: true, force: true }); fs.rmSync(ud, { recursive: true, force: true });
+console.log({ count, found, shapes });

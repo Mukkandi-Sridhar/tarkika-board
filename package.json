@@ -1,0 +1,94 @@
+{
+  "name": "tarkika-board",
+  "productName": "Tarkika Board",
+  "version": "0.5.3",
+  "description": "A pen-first teaching whiteboard for AI educators.",
+  "author": "Tarkika",
+  "private": true,
+  "main": "dist-electron/main/main.js",
+  "scripts": {
+    "dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5199 && cross-env TKB_DEV=1 electron .\"",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "vite build",
+    "build": "npm run typecheck && npm run build:native && npm run build:electron && npm run build:renderer",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "npm run build && node tests/e2e/run.mjs && node tests/e2e/features.mjs && node tests/e2e/robustness.mjs && node tests/e2e/auto.mjs",
+    "dist": "npm run build && electron-builder --mac --universal",
+    "build:native": "sh native/build.sh",
+    "test:handwriting": "npm run build && node tests/handwriting/run.mjs 200"
+  },
+  "devDependencies": {
+    "@fontsource/caveat": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/kalam": "5.3.0",
+    "@fontsource/patrick-hand": "5.3.0",
+    "@fontsource/playfair-display": "5.3.0",
+    "@fontsource/poppins": "5.3.0",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "concurrently": "10.0.7",
+    "cross-env": "10.1.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "hersheytext": "^2.0.0",
+    "mathjax-full": "^3.2.2",
+    "perfect-freehand": "1.2.3",
+    "playwright": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1",
+    "vitest": "4.1.12",
+    "wait-on": "9.5.1"
+  },
+  "build": {
+    "appId": "com.tarkika.board",
+    "productName": "Tarkika Board",
+    "copyright": "Copyright © 2026 Tarkika",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "minimumSystemVersion": "13.0",
+      "extendInfo": {
+        "NSHighResolutionCapable": true,
+        "LSApplicationCategoryType": "public.app-category.education"
+      }
+    },
+    "dmg": {
+      "title": "Tarkika Board",
+      "artifactName": "Tarkika-Board-${version}-mac-universal.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "build/native/tkb-helper",
+        "to": "tkb-helper"
+      }
+    ]
+  }
+}
