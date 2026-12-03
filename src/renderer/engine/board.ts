@@ -4,8 +4,9 @@ import type { ArrowShape, BoardDoc, CodeLang, CodeShape, FontId, FrameShape, Ink
 import { newId } from '../../shared/model';
 import type { OcrLine, StageMessage } from '../../shared/api';
 import { Store, type Op } from './store';
-import { type Box, type Pt, boxUnion, boxesOverlap, expandBox, hitShape, translateShape, scaleShape, distToSegment, flatToPts } from './geometry';
-import { recognize, type Recognized } from './recognize';
+import { type Box, type Pt, boxUnion, boxesOverlap, expandBox, hitShape, translateShape, scaleShape, distToSegment } from './geometry';
+import type { Recognized } from './recognize';
+import { continuation } from './textjoin';
 import { type Camera, BOARD_COLORS, boundsOf, clearMeasureCache, fitTextToInk, glyphBox, visibleColor, drawArrow, drawBackground, drawInk, drawShape, inkPath, measureText } from './render';
 import { canAttach, deriveArrowOps, routeArrow } from './connectors';
 import { codeSize } from './code';
@@ -1301,22 +1302,9 @@ export class Board {
   }
 
   private armHoldTimer(): void {
+    // Shapes and lines never snap by themselves (they turned t-crosses and l's into lines). Ink stays as drawn.
     const g = this.gesture;
-    if (g.kind !== 'draw') return;
-    if (g.holdTimer) clearTimeout(g.holdTimer);
-    g.holdTimer = null;
-    // While handwriting is auto-converted, nothing snaps: a t-cross or an l must stay a letter.
-    if (this.ui.smartInk !== 'hold' || this.ui.autoConvert) return;
-    g.holdTimer = window.setTimeout(() => {
-      if (this.gesture !== g || g.screenLen < 30) return;
-      // Resting the pen mid-word must not turn letters into lines: with auto-convert on, only big
-      // strokes away from the words being written can snap.
-      const r = recognize(flatToPts(g.points, 3));
-      if (r) {
-        g.snapped = r;
-        this.overlayDirty = true;
-      }
-    }, 480);
+    if (g.kind === 'draw' && g.holdTimer) clearTimeout(g.holdTimer);
   }
 
   /** Recent conversion events (newest last), for diagnosing what auto-convert decided. */
@@ -1328,8 +1316,7 @@ export class Board {
 
   private finishStroke(g: Extract<Gesture, { kind: 'draw' }>): void {
     const highlighter = this.ui.tool === 'highlighter' || this.ui.highlighter;
-    let snapped = g.snapped;
-    if (!snapped && this.ui.smartInk === 'auto' && !this.ui.autoConvert && g.screenLen > 30 && !highlighter) snapped = recognize(flatToPts(g.points, 3), { strict: true });
+    const snapped = g.snapped;
     this.emitUi({ penSimulated: !g.realPressure });
     if (snapped) {
       if (snapped.kind === 'line') {
@@ -1382,78 +1369,67 @@ export class Board {
   /** Words converted in the last few seconds, with the ink they came from (so late strokes can rejoin them). */
   private converted: { texts: TextShape[]; inks: InkShape[]; at: number }[] = [];
 
-  private inkBoxOf(c: { inks: InkShape[] }): Box {
-    let b: Box | null = null;
-    for (const ink of c.inks) b = boxUnion(b, pointsBox(ink.points));
-    return b!;
+  /** The converted words a new stroke lands on, if any (recent, unchanged since). */
+  private recentConverted(maxAge: number): { text: TextShape; box: Box; at: number }[] {
+    const now = Date.now();
+    this.converted = this.converted.filter((c) => now - c.at < 30000);
+    const out: { text: TextShape; box: Box; at: number }[] = [];
+    for (const c of this.converted) {
+      if (now - c.at > maxAge) continue;
+      for (const t of c.texts) {
+        const live = this.store.get(t.id);
+        if (live?.type === 'text') out.push({ text: live, box: boundsOf(live), at: c.at });
+      }
+    }
+    return out;
   }
 
   /**
-   * Writing that carries on next to words converted moments ago — the next words on the line, the start
-   * of the next line, a t-crossing or an i-dot — puts those words back into ink and the whole sentence is
-   * read again together. Words read with their sentence around them are read far better, and the line
-   * gets one consistent size. Underlines and big marks are left alone, and so is a word whose reading you
-   * already changed.
+   * A dot or a cross added to words that were just typed (dotting an i, crossing a t a moment too late)
+   * is taken in by the typed word instead of being left on top of it. The typed words never change.
    */
-  private tryRejoin(s: InkShape): boolean {
-    const now = Date.now();
-    this.converted = this.converted.filter((c) => now - c.at < 20000 && c.texts.every((t) => this.store.get(t.id) === t));
-    if (!this.converted.length) return false;
+  private absorbLateMark(s: InkShape): boolean {
     const sb = pointsBox(s.points);
-    const reachOf = (c: { inks: InkShape[]; texts: TextShape[] }) => {
-      const ib = this.inkBoxOf(c);
-      const th = (ib.maxY - ib.minY) / Math.max(1, c.texts.length);
-      return { ib, th, near: { minX: ib.minX - th * 1.0, maxX: ib.maxX + th * 3, minY: ib.minY - th * 0.5, maxY: ib.maxY + th * 1.6 } };
-    };
-    // First: the new stroke must belong to a converted line (and not be an underline or a drawing).
-    let first = -1;
-    for (let i = this.converted.length - 1; i >= 0 && first < 0; i--) {
-      const { ib, th, near } = reachOf(this.converted[i]);
-      if (!boxesOverlap(sb, near)) continue;
-      const sw = sb.maxX - sb.minX,
-        sh = sb.maxY - sb.minY;
-      const underline = sw > (ib.maxX - ib.minX) * 0.5 && sh < th * 0.35 && sb.minY > ib.maxY - th * 0.25;
-      if (underline || sh > th * 2.5) return false;
-      first = i;
+    const sw = sb.maxX - sb.minX,
+      sh = sb.maxY - sb.minY;
+    const cx = (sb.minX + sb.maxX) / 2,
+      cy = (sb.minY + sb.maxY) / 2;
+    for (const { text, box } of this.recentConverted(6000)) {
+      const th = box.maxY - box.minY;
+      const small = Math.max(sw, sh) < th * 0.9 && sh < th * 0.6;
+      const on = cx >= box.minX && cx <= box.maxX && cy >= box.minY - th * 0.35 && cy <= box.maxY;
+      if (small && on) {
+        this.store.apply([{ t: 'remove', id: s.id }]);
+        this.recentInk = this.recentInk.filter((r) => r.id !== s.id);
+        this.trace(`late mark taken in by “${text.text}”`);
+        return true;
+      }
     }
-    if (first < 0) return false;
-    // Then every other converted piece of the same sentence joins too.
-    const take = new Set([first]);
-    let region = boxUnion(sb, this.inkBoxOf(this.converted[first]));
-    for (let grew = true; grew; ) {
-      grew = false;
-      this.converted.forEach((c, i) => {
-        if (take.has(i)) return;
-        if (!boxesOverlap(region, reachOf(c).near)) return;
-        take.add(i);
-        region = boxUnion(region, this.inkBoxOf(c));
-        grew = true;
-      });
+    return false;
+  }
+
+  /** Typed words that a newly read line carries on from: same line, starting just after them. */
+  private continuesFrom(t: TextShape): TextShape | null {
+    const tb = boundsOf(t);
+    const th = tb.maxY - tb.minY;
+    const cy = (tb.minY + tb.maxY) / 2;
+    let best: TextShape | null = null,
+      bestGap = Infinity;
+    for (const { text, box } of this.recentConverted(30000)) {
+      if (text.id === t.id) continue;
+      const h = box.maxY - box.minY;
+      const sameLine = cy > box.minY + h * 0.1 && cy < box.maxY - h * 0.1 && Math.abs(th - h) < Math.max(th, h) * 0.6;
+      const gap = tb.minX - box.maxX;
+      if (sameLine && gap > -h * 0.6 && gap < h * 3 && gap < bestGap) {
+        best = text;
+        bestGap = gap;
+      }
     }
-    const chunks = [...take].map((i) => this.converted[i]);
-    const ops: Op[] = [];
-    let at = this.store.size;
-    for (const c of chunks) {
-      for (const t of c.texts) ops.push({ t: 'remove', id: t.id });
-      at -= c.texts.length;
-    }
-    for (const c of chunks) for (const ink of c.inks) ops.push({ t: 'add', shape: ink, index: at++ });
-    this.store.apply(ops);
-    this.trace(`rejoin: ${chunks.length} converted piece(s) back to ink`);
-    this.converted = this.converted.filter((_, i) => !take.has(i));
-    this.onConverted?.([]); // the old "Did you mean" choices no longer apply: the words are being read again
-    // Keep whatever was already waiting to be read, and add the sentence to it.
-    const waiting = this.pending?.ids ?? [];
-    let box: Box = this.pending ? boxUnion(this.pending.box, region) : region;
-    box = boxUnion(box, sb);
-    this.holdWriting();
-    this.pending = { ids: [...waiting, ...chunks.flatMap((c) => c.inks.map((ink) => ink.id)), s.id], box };
-    this.armWritingTimer();
-    return true;
+    return best;
   }
 
   private queueWriting(s: InkShape): void {
-    if (this.tryRejoin(s)) return;
+    if (this.absorbLateMark(s)) return;
     const b = boundsOf(s);
     this.trace(`stroke queued (${this.pending ? this.pending.ids.length + 1 : 1} waiting)`);
     if (this.pending) {
@@ -1495,6 +1471,51 @@ export class Board {
     if (inks.length) void this.autoReadWriting(inks);
   }
 
+  /** The typed line (and the ink it came from) that a group of new strokes carries on, if any. */
+  private lineContextFor(inks: InkShape[]): { text: TextShape; inks: InkShape[] } | null {
+    let pb: Box | null = null;
+    for (const s of inks) pb = boxUnion(pb, pointsBox(s.points));
+    if (!pb) return null;
+    const ph = pb.maxY - pb.minY;
+    const now = Date.now();
+    let best: { text: TextShape; inks: InkShape[] } | null = null,
+      bestGap = Infinity;
+    for (const c of this.converted) {
+      if (now - c.at > 30000 || c.texts.length !== 1) continue;
+      const live = this.store.get(c.texts[0].id);
+      if (live?.type !== 'text') continue;
+      // All the ink this typed line came from (it may have grown word by word).
+      const lineInks = this.converted.filter((x) => x.texts.some((t) => t.id === live.id)).flatMap((x) => x.inks);
+      let ib: Box | null = null;
+      for (const s of lineInks) ib = boxUnion(ib, pointsBox(s.points));
+      if (!ib) continue;
+      const ih = ib.maxY - ib.minY;
+      const overlap = Math.min(ib.maxY, pb.maxY) - Math.max(ib.minY, pb.minY);
+      const gap = pb.minX - ib.maxX;
+      if (overlap > Math.min(ih, ph) * 0.5 && gap > -ih * 0.6 && gap < ih * 3 && gap < bestGap) {
+        best = { text: live, inks: lineInks.slice(-60) };
+        bestGap = gap;
+      }
+    }
+    return best;
+  }
+
+  /** Adds newly read words to a typed line: its place, size and existing words stay exactly as they are. */
+  private appendRead(prev: TextShape, inks: InkShape[], tail: string, alternatives: string[]): boolean {
+    const alive = inks.filter((s) => this.store.get(s.id) === s);
+    if (alive.length !== inks.length || this.store.get(prev.id) !== prev) return false;
+    const merged: TextShape = { ...prev, text: prev.text + tail };
+    this.store.apply([...inks.map((s) => ({ t: 'remove' as const, id: s.id })), { t: 'replace', shape: merged }]);
+    const gone = new Set(inks.map((s) => s.id));
+    this.recentInk = this.recentInk.filter((r) => !gone.has(r.id));
+    this.converted.push({ texts: [merged], inks: inks.slice(), at: Date.now() });
+    if (this.converted.length > 8) this.converted.shift();
+    const alts = alternatives.map((a) => continuation(prev.text, a)).filter((a): a is string => a !== null && a !== tail).map((a) => prev.text + a);
+    this.onConverted?.([{ id: merged.id, text: merged.text, alternatives: [...new Set(alts)] }]);
+    this.trace(`appended “${tail}” → “${merged.text}”`);
+    return true;
+  }
+
   /** Reads a group of strokes and replaces only the strokes that are clearly part of the words read. */
   private async autoReadWriting(inks: InkShape[], retry = false): Promise<void> {
     if (!inks.length) return;
@@ -1506,6 +1527,15 @@ export class Board {
     if (!letterish.length) return;
     let lines: ReadLine[] = [];
     try {
+      // Carrying on a line typed moments ago? Read the new strokes together with that line's ink, so a
+      // late letter or word is read in context — then add only the new part. The typed words never change.
+      const ctx = !retry ? this.lineContextFor(inks) : null;
+      if (ctx) {
+        const withCtx = await this.recognizeInk([...ctx.inks, ...inks]);
+        const tail = withCtx.length === 1 ? continuation(ctx.text.text, withCtx[0].text) : null;
+        this.trace(`read in context of “${ctx.text.text}”: ${withCtx.map((l) => `"${l.text}"`).join(' / ')} → ${tail === null ? 'no match' : `+“${tail}”`}`);
+        if (tail !== null && /[A-Za-z0-9]/.test(tail) && this.appendRead(ctx.text, inks, tail, withCtx[0].alternatives)) return;
+      }
       lines = await this.recognizeInk(inks);
       this.trace(`read ${inks.length} strokes: ${lines.map((l) => `"${l.text}" ${Math.round(l.confidence * 100)}%`).join(' / ') || '(nothing)'}`);
     } catch (err) {
@@ -1591,9 +1621,24 @@ export class Board {
   /** Swaps ink for typed text in one undo step. */
   private replaceInkWithText(inks: InkShape[], lines: ReadLine[], selectResult: boolean): TextShape[] {
     const ops: Op[] = inks.map((s) => ({ t: 'remove' as const, id: s.id }));
-    const added = this.layoutText(inks, lines);
+    const laid = this.layoutText(inks, lines);
+    const added: TextShape[] = [];
+    const shown: { id: string; text: string; alternatives: string[] }[] = [];
     const n = this.store.size - inks.length;
-    added.forEach((t, i) => ops.push({ t: 'add', shape: t, index: n + i }));
+    laid.forEach((t, i) => {
+      // Carrying on a line typed moments ago: add the words to it, keeping its size and place.
+      const prev = this.ui.autoConvert && !selectResult ? this.continuesFrom(t) : null;
+      if (prev && !ops.some((o) => o.t === 'replace' && o.shape.id === prev.id)) {
+        const merged: TextShape = { ...prev, text: `${prev.text} ${t.text}` };
+        ops.push({ t: 'replace', shape: merged });
+        this.trace(`appended “${t.text}” to “${prev.text}”`);
+        shown.push({ id: prev.id, text: merged.text, alternatives: lines[i].alternatives.map((a) => `${prev.text} ${a}`) });
+        return;
+      }
+      ops.push({ t: 'add', shape: t, index: n + added.length });
+      added.push(t);
+      shown.push({ id: t.id, text: t.text, alternatives: lines[i].alternatives });
+    });
     this.store.apply(ops);
     const gone = new Set(inks.map((s) => s.id));
     this.recentInk = this.recentInk.filter((r) => !gone.has(r.id));
@@ -1601,9 +1646,10 @@ export class Board {
       this.selection = new Set(added.map((t) => t.id));
       this.setToolKeepSelection('select');
     }
-    this.converted.push({ texts: added, inks: inks.slice(), at: Date.now() });
-    if (this.converted.length > 6) this.converted.shift();
-    this.onConverted?.(added.map((t, i) => ({ id: t.id, text: t.text, alternatives: lines[i].alternatives })));
+    const touched = shown.map((x) => this.store.get(x.id)).filter((x): x is TextShape => x?.type === 'text');
+    this.converted.push({ texts: touched, inks: inks.slice(), at: Date.now() });
+    if (this.converted.length > 8) this.converted.shift();
+    this.onConverted?.(shown);
     return added;
   }
 
@@ -2669,3 +2715,4 @@ export function smoothForReading(points: number[], spacing: number): number[] {
   return out;
 }
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
+

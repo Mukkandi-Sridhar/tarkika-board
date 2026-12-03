@@ -14,14 +14,16 @@ const TOOLS: { tool: Tool; icon: IconName; label: string; key: string }[] = [
   { tool: 'hand', icon: 'hand', label: 'Hand (or hold Space / pen button)', key: 'H' },
 ];
 
-export function ToolRail({ board, ui }: { board: Board; ui: UiState }) {
+export function ToolRail({ board, ui, onHelp }: { board: Board; ui: UiState; onHelp: () => void }) {
   return (
     <nav className="toolrail" aria-label="Tools">
       {TOOLS.map((t) => (
         <button
           key={t.tool}
           className={`tool${ui.tool === t.tool ? ' active' : ''}`}
-          title={`${t.label} (${t.key})`}
+          data-tip={t.label}
+          data-key={t.key}
+          aria-label={`${t.label} (${t.key})`}
           onClick={() => (t.tool === 'highlighter' ? board.setHighlighter(true) : t.tool === 'pen' ? board.setHighlighter(false) : board.setTool(t.tool))}
         >
           <Icon name={t.icon} size={22} />
@@ -30,32 +32,29 @@ export function ToolRail({ board, ui }: { board: Board; ui: UiState }) {
       <span className="rail-sep" />
       <button
         className={`tool auto${ui.autoConvert ? ' on' : ''}`}
-        title={ui.autoConvert ? 'Auto-convert is ON: writing becomes text after a short pause, big shapes snap clean. Click to turn off (⇧K).' : 'Auto-convert is OFF: press K to convert. Click to turn on (⇧K).'}
+        data-tip={ui.autoConvert ? 'Auto-convert ON: writing becomes text after a short pause' : 'Auto-convert OFF: press K to convert'}
+        data-key="⇧K"
+        aria-label="Auto-convert on or off (⇧K)"
         onClick={() => board.setAutoConvert(!ui.autoConvert)}
       >
         <Icon name="spark" size={18} />
         <span className="smart-label">Auto</span>
       </button>
-      <button className={`tool${ui.converting ? ' busy' : ''}`} title="Handwriting → typed text (K). Converts what you just wrote, or the selected ink." onClick={() => void board.convertHandwriting()}>
+      <button className={`tool${ui.converting ? ' busy' : ''}`} data-tip="Handwriting → typed text" data-key="K" aria-label="Handwriting to typed text (K)" onClick={() => void board.convertHandwriting()}>
         <Icon name="handwriting" size={22} />
       </button>
-      <button className="tool" title="Insert code block (⇧⌘C)" onClick={() => board.insertCode()}>
+      <button className="tool" data-tip="Code block" data-key="⇧⌘C" aria-label="Insert code block" onClick={() => board.insertCode()}>
         <Icon name="code" size={22} />
       </button>
-      <button className="tool" title="Insert math formula (⇧⌘M)" onClick={() => board.insertMath()}>
+      <button className="tool" data-tip="Math formula" data-key="⇧⌘M" aria-label="Insert math formula" onClick={() => board.insertMath()}>
         <Icon name="sigma" size={22} />
       </button>
-      <button className="tool" title="Import PDF (⇧⌘I)" onClick={() => window.dispatchEvent(new CustomEvent('tkb-menu', { detail: 'import.pdf' }))}>
+      <button className="tool" data-tip="Import PDF" data-key="⇧⌘I" aria-label="Import PDF" onClick={() => window.dispatchEvent(new CustomEvent('tkb-menu', { detail: 'import.pdf' }))}>
         <Icon name="pdf" size={22} />
       </button>
       <div className="rail-spacer" />
-      <button
-        className={`tool smart ${ui.smartInk}`}
-        title={`Smart shapes: ${ui.smartInk === 'hold' ? 'hold the pen still at the end of a shape' : ui.smartInk === 'auto' ? 'automatic' : 'off'} (click to change)`}
-        onClick={() => board.setSmartInk(ui.smartInk === 'hold' ? 'auto' : ui.smartInk === 'auto' ? 'off' : 'hold')}
-      >
-        <Icon name="spark" size={20} />
-        <span className="smart-label">{ui.smartInk === 'hold' ? 'Hold' : ui.smartInk === 'auto' ? 'Auto' : 'Off'}</span>
+      <button className="tool help" data-tip="Shortcuts & pen gestures" data-key="?" aria-label="Shortcuts and pen gestures (?)" onClick={onHelp}>
+        <span className="help-q">?</span>
       </button>
     </nav>
   );
@@ -92,7 +91,7 @@ export function QuickBar({ board, ui, onPresetsChange }: { board: Board; ui: UiS
               onClick={() => board.applyPreset(i)}
               onDoubleClick={() => onPresetsChange(board.saveCurrentAsPreset())}
             >
-              <span className={`preset-swatch${p.highlighter ? ' hl' : ''}`} style={{ background: p.color, width: 6 + Math.min(p.size, 14) * 1.2, height: 6 + Math.min(p.size, 14) * 1.2 }} />
+              <span className={`preset-swatch${p.highlighter ? ' hl' : ''}${isDark(p.color) ? ' dark' : ''}`} style={{ background: p.color, width: 6 + Math.min(p.size, 14) * 1.2, height: 6 + Math.min(p.size, 14) * 1.2 }} />
             </button>
           ))}
         </div>
@@ -100,7 +99,7 @@ export function QuickBar({ board, ui, onPresetsChange }: { board: Board; ui: UiS
       <span className="sep" />
       <div className="qb-group" aria-label="Colours">
         {PALETTE.map((c) => (
-          <button key={c} className={`swatch${ui.color === c ? ' active' : ''}`} style={{ background: c }} title={c} onClick={() => board.setColor(c)} />
+          <button key={c} className={`swatch${ui.color === c ? ' active' : ''}${isDark(c) ? ' dark' : ''}`} style={{ background: c }} title={isDark(c) ? 'Black (shows white on the dark board)' : c} onClick={() => board.setColor(c)} />
         ))}
         <label className="swatch custom" title="Any colour">
           <input type="color" value={ui.color} onChange={(e) => board.setColor(e.target.value)} />
@@ -177,4 +176,12 @@ function SelectionExtras({ board }: { board: Board }) {
       </div>
     </>
   );
+}
+
+/** Near-black colours: shown with a light ring so they are visible on the dark dock. */
+function isDark(hex: string): boolean {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 50;
 }

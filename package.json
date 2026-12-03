@@ -1,7 +1,7 @@
 {
   "name": "tarkika-board",
   "productName": "Tarkika Board",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "A pen-first teaching whiteboard for AI educators.",
   "author": "Tarkika",
   "private": true,

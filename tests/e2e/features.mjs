@@ -28,6 +28,21 @@ try {
   const box = await win.locator('.tkb-overlay').boundingBox();
   const toScreen = (p) => B(win, (q) => window.__tkbBoard.worldToScreen(q.x, q.y), p).then((s) => ({ x: box.x + s.x, y: box.y + s.y }));
 
+  // 0. A fresh board shows one calm hint; "?" opens the shortcuts sheet and Esc closes it.
+  check((await win.locator('.empty-hint').count()) === 1, 'an empty board shows the "Start writing" hint');
+  await win.keyboard.press('Shift+Slash');
+  await win.waitForTimeout(200);
+  const sheetRows = await win.locator('.sheet-row').count();
+  check(sheetRows > 30, `? opens the shortcuts sheet (${sheetRows} rows)`);
+  check(/⇧⌘Z/.test(await win.locator('.sheet').innerText()), 'shortcuts are shown with Mac symbols (⇧⌘Z)');
+  await win.screenshot({ path: path.join(out, 'shortcuts.png') });
+  await win.keyboard.press('Escape');
+  await win.waitForTimeout(200);
+  check((await win.locator('.sheet').count()) === 0, 'Esc closes the shortcuts sheet');
+  await win.locator('.toolrail .tool').first().hover();
+  await win.waitForTimeout(500);
+  await win.screenshot({ path: path.join(out, 'tooltip.png') });
+
   // 1. Diagram kit.
   await win.getByRole('button', { name: 'Diagrams' }).click();
   await win.locator('.diagram-card', { hasText: 'Encoder–decoder' }).click();

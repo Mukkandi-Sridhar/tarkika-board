@@ -1,6 +1,6 @@
 // Settings in five plain tabs. Every change applies immediately and is remembered.
 import { useEffect, useRef, useState } from 'react';
-import type { Board, SmartInk, UiState } from '../engine/board';
+import type { Board, UiState } from '../engine/board';
 import { DEFAULT_PRESETS } from '../engine/board';
 import { ACTIONS, DEFAULT_KEYMAP, EXPRESS_KEY_SUGGESTION, type ActionId, comboFromEvent, prettyCombo, rebind } from '../engine/keymap';
 import type { Settings } from './App';
@@ -39,35 +39,12 @@ export function SettingsDialog({ board, ui, settings, saveSettings, onClose }: {
           {tab === 'shortcuts' && <ShortcutsTab settings={settings} saveSettings={saveSettings} />}
           {tab === 'smart' && (
             <div className="stack">
-              <p>Draw a rough circle, box, triangle, diamond or line and it becomes a clean shape. Off by default. While auto-convert is on, shapes never snap by themselves, so letters like t and l stay letters.</p>
-              {(
-                [
-                  ['hold', 'Hold to snap', 'Finish the shape and keep the pen still for half a second. Nothing changes unless you hold.'],
-                  ['auto', 'Automatic', 'Shapes are cleaned up as soon as you lift the pen (only when it is clearly a shape).'],
-                  ['off', 'Off (recommended)', 'Ink always stays exactly as you drew it.'],
-                ] as [SmartInk, string, string][]
-              ).map(([id, label, help]) => (
-                <label key={id} className="radio">
-                  <input
-                    type="radio"
-                    name="smart"
-                    checked={ui.smartInk === id}
-                    onChange={() => {
-                      board.setSmartInk(id);
-                      saveSettings({ smartInk: id });
-                    }}
-                  />
-                  <span>
-                    <strong>{label}</strong>
-                    <small>{help}</small>
-                  </span>
-                </label>
-              ))}
+              <p>Your ink always stays exactly as you drew it: circles, boxes, lines and arrows are never changed. Only handwriting becomes typed text.</p>
               <label className="radio">
                 <input type="checkbox" checked={ui.autoConvert} onChange={(e) => board.setAutoConvert(e.target.checked)} />
                 <span>
                   <strong>Auto-convert while writing</strong>
-                  <small>Pause briefly and your handwriting becomes typed text. Strokes you add to a word just after (crossing a t, dotting an i, finishing the word) join it, and it is read again. Drawings, boxes and lines stay exactly as you drew them, and ⌘Z always undoes. Shortcut: ⇧K.</small>
+                  <small>Pause briefly and your handwriting becomes typed text. Typed words never change once they appear: new words on the same line are added after them at the same size, and a late i-dot or t-cross is taken in. Drawings, boxes and lines stay exactly as you drew them, and ⌘Z always undoes. Shortcut: ⇧K.</small>
                 </span>
               </label>
               <div className="field">
