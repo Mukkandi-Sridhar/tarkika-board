@@ -6,7 +6,16 @@
 
 ---
 
-## Build status (2 Dec 2026, v0.5.2)
+## Build status (3 Dec 2026, v0.6.0)
+
+**v0.6.0:**
+- **Typed words are final.** New writing never puts converted text back into ink or re-reads it. Writing that carries on a typed line is read together with that line's ink (for context), and only the new part is added: same place, same size, old words unchanged. Falls back to reading the new strokes alone.
+- **Late i-dots and t-crosses** (small marks on words typed in the last 6 s) are taken in instead of left on top of the text.
+- **No automatic shapes or lines at all.** Hold-to-snap and lift-to-snap are removed; the Smart shapes setting and rail button are gone. Ink always stays as drawn.
+- **Polish:** instant tool tooltips with keys, a `?` shortcuts & pen-gestures sheet, an empty-board hint with the Tarkika mark, ringed dark swatches, smoother dock and tool motion, reduced-motion support.
+- Tests: 83 unit (new `textjoin`), all four app suites, including "the words already typed keep their place, size and spelling".
+
+**v0.5.3:** automatic shape snapping off by default.
 
 **v0.5.2:**
 - **"Text not visible":** a single corrupted pen position during a drag moved a shape −107 billion units. "See whole board" then centred the view at about −53 billion, where drawing loses precision. Guards added:

@@ -108,6 +108,7 @@ try {
   const sz = 70, X = 100, Y = 120;
   await rest(HELLO(X, Y, sz));
   await win.waitForTimeout(2600); // thinking pause: "HELLO" converts
+  const hello1 = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 19900).map((s) => ({ id: s.id, x: s.x, y: s.y, fontSize: s.fontSize, text: s.text }))[0]);
   const TEN = (x0, y0, s0) => [
     poly([x0, y0], [x0 + s0 * 0.6, y0]), poly([x0 + s0 * 0.3, y0], [x0 + s0 * 0.3, y0 + s0]),
     poly([x0 + 0.8 * s0, y0], [x0 + 0.8 * s0, y0 + s0]), poly([x0 + 0.8 * s0, y0], [x0 + 1.25 * s0, y0]), poly([x0 + 0.8 * s0, y0 + s0 / 2], [x0 + 1.2 * s0, y0 + s0 / 2]), poly([x0 + 0.8 * s0, y0 + s0], [x0 + 1.25 * s0, y0 + s0]),
@@ -118,16 +119,18 @@ try {
   const line1 = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 19900).map((s) => s.text));
   const polys = await B(() => window.__tkbBoard.store.all().filter((s) => (s.type === 'poly' || s.type === 'ellipse' || s.type === 'rect') && ((s.points?.[1] ?? s.y) > 19900)).length);
   if (!(line1.length === 1 && /hello\s*ten/i.test(line1[0]))) console.log((await B(() => window.__tkbBoard.traceLog.slice(-30))).join('\n'));
-  check(line1.length === 1 && /hello\s*ten/i.test(line1[0]), `a sentence written with pauses is read again as one line (“${line1.join(' | ')}”)`);
+  check(line1.length === 1 && /hello\s*ten/i.test(line1[0]), `the next word on the line is added to the typed line (“${line1.join(' | ')}”)`);
+  const hello2 = await B((id) => window.__tkbBoard.store.get(id), hello1?.id);
+  check(!!hello2 && hello2.x === hello1.x && hello2.y === hello1.y && hello2.fontSize === hello1.fontSize && hello2.text.startsWith(hello1.text), `the words already typed keep their place, size and spelling (“${hello1?.text}” → “${hello2?.text}”)`);
   check(polys === 0, `resting the pen on letters never makes straight lines or shapes (${polys})`);
   await rest(HELLO(X, Y + sz * 1.9, sz)); // the next line, underneath
   await win.waitForTimeout(2800);
   const both = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 19900).sort((a, b) => a.y - b.y).map((s) => s.text));
-  check(both.length === 2 && /hello\s*ten/i.test(both[0]) && /hello/i.test(both[1]), `the next line joins the sentence and both lines read right (${both.join(' | ')})`);
+  check(both.length === 2 && /hello\s*ten/i.test(both[0]) && /hello/i.test(both[1]), `the next line is its own line and the first line is untouched (${both.join(' | ')})`);
   const sizes = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 19900).map((s) => Math.round(s.fontSize)));
   check(Math.max(...sizes) <= Math.min(...sizes) * 1.25, `lines of one sentence get a consistent size (${sizes.join(', ')})`);
 
-  // 1b. Finishing a word after it converted: the late strokes join it and it is read again.
+  // 1b. Finishing a word after it converted: the late letter is added, the typed part never changes.
   await B(() => window.__tkbBoard.setCamera({ x: 0, y: 3000, z: 1 }));
   const H4 = HELLO(120, 120, 60);
   await strokes(H4.slice(0, 9)); // H E L L
@@ -136,7 +139,8 @@ try {
   await strokes(H4.slice(9)); // O, written a moment later
   await win.waitForTimeout(3500);
   let late = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 2900 && s.y < 4500).map((s) => s.text));
-  check(late.length === 1 && /hello/i.test(late[0]), `a word finished after a pause is read again as one word (“${first}” → “${late.join(' | ')}”)`);
+  if (!(late.length === 1 && late[0].length > (first ?? '').length)) console.log((await B(() => window.__tkbBoard.traceLog.slice(-12))).join('\n'));
+  check(late.length === 1 && !!first && late[0].startsWith(first) && late[0].length > first.length, `a letter written after a pause is added; the typed part is unchanged (“${first}” → “${late.join(' | ')}”)`);
 
   // 1c. Crossing a T after the word converted.
   await B(() => window.__tkbBoard.setCamera({ x: 0, y: 6000, z: 1 }));
@@ -152,13 +156,13 @@ try {
   await win.waitForTimeout(3500);
   late = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 5900 && s.y < 7500).map((s) => s.text));
   const strays = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'ink' && s.points[1] > 5900 && s.points[1] < 7500).length);
-  check(late.length === 1 && /ten/i.test(late[0]) && strays === 0, `crossing a T after converting re-reads the word, no stray line (“${before2}” → “${late.join(' | ')}”, ${strays} loose strokes)`);
+  check(late.length === 1 && late[0] === before2 && strays === 0, `a late T-cross is taken in: the typed word does not change and no stray line is left (“${before2}” → “${late.join(' | ')}”, ${strays} loose strokes)`);
 
   // 1d. Underlining a converted word keeps the underline as a line.
   await strokes([poly([x0 - 10, y0 + s0 + 18], [x0 + 2.3 * s0, y0 + s0 + 18])]);
   await win.waitForTimeout(3500);
   const after3 = await B(() => window.__tkbBoard.store.all().filter((s) => { const y = s.points ? s.points[1] : s.y; return y > 5900 && y < 7500; }).map((s) => s.type + (s.text ? ':' + s.text : '')));
-  check(after3.some((t) => /text:ten/i.test(t)) && after3.some((t) => t === 'ink' || t === 'poly'), `an underline stays an underline (${after3.join(', ')})`);
+  check(after3.some((t) => t.startsWith('text:')) && after3.some((t) => t === 'ink' || t === 'poly'), `an underline stays an underline (${after3.join(', ')})`);
   await B(() => window.__tkbBoard.setCamera({ x: -200, y: -150, z: 1 }));
 
   // 1e. Real strokes from the XP-Pen: a circle that starts with a curl, and a box drawn in two strokes.

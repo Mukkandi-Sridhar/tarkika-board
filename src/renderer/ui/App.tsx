@@ -10,6 +10,7 @@ import { TextEditor } from './TextEditor';
 import { SidePanel, PresenterView, type PanelTab } from './SidePanels';
 import { CodeEditor, MathEditor } from './BlockEditors';
 import { SettingsDialog } from './SettingsDialog';
+import { ShortcutsSheet } from './ShortcutsSheet';
 import { BoardsDialog } from './BoardsDialog';
 
 const CLIP_PREFIX = 'tarkika-board/shapes:';
@@ -113,7 +114,7 @@ function Workspace(props: {
   const [panelTab, setPanelTab] = useState<PanelTab>('library');
   const [alts, setAlts] = useState<{ id: string; text: string; alternatives: string[] }[] | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(settings.libraryOpen);
-  const [dialog, setDialog] = useState<'settings' | 'boards' | null>(null);
+  const [dialog, setDialog] = useState<'settings' | 'boards' | 'help' | null>(null);
   const [stageOpen, setStageOpen] = useState(false);
   const [dropHint, setDropHint] = useState(false);
   const clipboardShapes = useRef<Shape[] | null>(null);
@@ -318,6 +319,11 @@ function Workspace(props: {
 
     const down = (e: KeyboardEvent) => {
       if (isTyping(e.target) || dialogOpenRef.current) return;
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setDialog('help');
+        return;
+      }
       const combo = comboFromEvent(e);
       if (!combo) return;
       const action = lookup.current.get(combo);
@@ -490,7 +496,7 @@ function Workspace(props: {
         />
       )}
       <div className="main">
-        {board && ui && <ToolRail board={board} ui={ui} />}
+        {board && ui && <ToolRail board={board} ui={ui} onHelp={() => setDialog('help')} />}
         <div
           className={`board-host${dropHint ? ' drop' : ''}`}
           ref={host}
@@ -536,6 +542,13 @@ function Workspace(props: {
             />
           )}
           {board && ui && ui.presenting !== null && <PresenterView board={board} ui={ui} />}
+          {board && ui && ui.presenting === null && board.store.size === 0 && !textReq && (
+            <div className="empty-hint" aria-hidden>
+              <img src={ui.theme === 'light' ? './kik-mark-ink.svg' : './kik-mark-paper.svg'} alt="" />
+              <strong>Start writing</strong>
+              <span>Pause and your handwriting becomes typed text. Double-tap to switch pen ↔ select. Press ? for every shortcut.</span>
+            </div>
+          )}
           {ui?.converting && <div className="toast">Reading your handwriting…</div>}
           {board && alts && (
             <div className="alts">
@@ -580,6 +593,7 @@ function Workspace(props: {
         )}
       </div>
       {dialog === 'settings' && board && ui && <SettingsDialog board={board} ui={ui} settings={settings} saveSettings={saveSettings} onClose={() => setDialog(null)} />}
+      {dialog === 'help' && <ShortcutsSheet keymap={settings.keymap} onClose={() => setDialog(null)} />}
       {dialog === 'boards' && board && <BoardsDialog current={board.store.doc.id} onOpen={(id) => void openBoard(id)} onNew={() => void newBoard()} onClose={() => setDialog(null)} board={board} />}
     </div>
   );

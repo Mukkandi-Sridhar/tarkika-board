@@ -4,7 +4,7 @@ A pen-first teaching whiteboard for AI classes. It runs on this Mac only: no acc
 
 ## Install (iMac Intel and MacBook Neo)
 
-1. Open `release/Tarkika-Board-0.5.2-mac-universal.dmg` and drag **Tarkika Board** into **Applications**.
+1. Open `release/Tarkika-Board-0.6.0-mac-universal.dmg` and drag **Tarkika Board** into **Applications**.
    The same file runs natively on Intel and Apple Silicon. It needs macOS 13 or newer.
 2. The first time, macOS says it can't check the app (it isn't from the App Store). Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once per Mac.
 3. To use it on the other Mac, copy the `.dmg` (AirDrop or USB) and repeat steps 1–2.

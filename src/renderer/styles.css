@@ -265,3 +265,51 @@ table.keys th { color: var(--muted); font-weight: 500; }
 /* Messages and the "Did you mean" bar never swallow pen strokes: only their buttons take clicks. */
 .toast, .save-error, .alts, .alts-row { pointer-events: none; }
 .alts button { pointer-events: auto; }
+
+/* ── 0.6 polish ─────────────────────────────────────────────────────────── */
+/* Instant tooltips on the tool rail: name + key, no waiting for the system tooltip. */
+.toolrail { position: relative; z-index: 8; }
+.tool { position: relative; transition: background .14s ease, color .14s ease, transform .08s ease; }
+.tool:active { transform: scale(0.94); }
+.tool.active { box-shadow: 0 2px 10px rgba(0,113,227,0.45), inset 0 1px 0 rgba(255,255,255,0.18); }
+.tool[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  padding: 6px 10px; border-radius: 8px; background: rgba(44,44,46,0.97); border: 1px solid var(--line); color: var(--text);
+  font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  animation: tipin .12s ease-out .25s both;
+}
+.tool[data-tip][data-key]:hover::after { content: attr(data-tip) '  ·  ' attr(data-key); }
+@keyframes tipin { from { opacity: 0; transform: translate(-4px, -50%); } }
+.tool.auto { height: 50px; gap: 0; }
+.tool.auto.on { color: #30d158; background: rgba(48,209,88,0.12); }
+.tool.help { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); }
+.help-q { font-size: 15px; font-weight: 600; }
+.tool.busy { animation: busy 1s ease-in-out infinite; }
+@keyframes busy { 50% { color: var(--blue); } }
+
+/* Dock: dark colours get a ring so they stay visible; smooth entrance. */
+.quickbar { animation: dockin .22s cubic-bezier(.2,.8,.2,1); background: rgba(29,29,31,0.86); backdrop-filter: blur(24px) saturate(1.4); }
+@keyframes dockin { from { opacity: 0; transform: translate(-50%, 8px); } }
+.swatch.dark, .preset-swatch.dark { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.55); }
+.preset { transition: background .12s, border-color .12s; }
+
+/* Empty board: one calm hint, never in the way of the pen. */
+.empty-hint { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 380px; color: var(--muted); pointer-events: none; animation: fadeup .5s ease-out .2s both; }
+.empty-hint img { height: 34px; opacity: .5; margin-bottom: 4px; }
+.empty-hint strong { font-size: 20px; font-weight: 600; color: var(--text); opacity: .85; letter-spacing: -0.01em; }
+.empty-hint span { font-size: 13px; line-height: 1.5; }
+@keyframes fadeup { from { opacity: 0; transform: translate(-50%, -44%); } }
+.theme-light .empty-hint { color: #6e6e73; }
+.theme-light .empty-hint strong { color: #1d1d1f; }
+
+/* Shortcuts sheet */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px); display: grid; place-items: center; animation: fade .15s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - 80px); overflow-y: auto; background: rgba(29,29,31,0.97); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); padding: 22px 26px 26px; animation: pop .16s ease-out; }
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.sheet-head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px 28px; }
+.sheet-grid h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.sheet-keys { display: flex; gap: 4px; flex: none; text-align: right; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
