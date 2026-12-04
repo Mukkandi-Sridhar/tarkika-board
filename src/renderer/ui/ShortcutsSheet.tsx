@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { ACTIONS, type ActionId, type Keymap } from '../engine/keymap';
+import { IS_MAC } from './platform';
 
 /** Pretty keys: "Mod+Shift+Z" → "⇧⌘Z". */
 export function prettyCombo(c: string): string {
   const parts = c.split('+');
   const key = parts.pop() ?? '';
-  const mods = (parts.includes('Alt') ? '⌥' : '') + (parts.includes('Shift') ? '⇧' : '') + (parts.includes('Mod') ? '⌘' : '');
   const names: Record<string, string> = { Space: 'Space', Backspace: '⌫', Delete: '⌦', Escape: 'Esc', Enter: '↩', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', PageDown: 'Page ↓', PageUp: 'Page ↑' };
+  if (!IS_MAC) return [...(parts.includes('Mod') ? ['Ctrl'] : []), ...(parts.includes('Alt') ? ['Alt'] : []), ...(parts.includes('Shift') ? ['Shift'] : []), names[key] ?? key].join('+');
+  const mods = (parts.includes('Alt') ? '⌥' : '') + (parts.includes('Shift') ? '⇧' : '') + (parts.includes('Mod') ? '⌘' : '');
   return mods + (names[key] ?? key);
 }
 
@@ -24,7 +26,7 @@ const GESTURES: [string, string][] = [
   ['Late i-dot or t-cross', 'Taken in, typed words unchanged'],
   ['Pen button + drag', 'Scroll the board'],
   ['Pen button click', 'Quick menu at the pen'],
-  ['Two-finger pinch / ⌘ scroll', 'Zoom'],
+  [IS_MAC ? 'Two-finger pinch / ⌘ scroll' : 'Pinch / Ctrl + scroll', 'Zoom'],
 ];
 
 export function ShortcutsSheet({ keymap, onClose }: { keymap: Keymap; onClose: () => void }) {

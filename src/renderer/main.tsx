@@ -18,4 +18,5 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 const mode = new URLSearchParams(location.search).get('mode') === 'stage' || window.tkb?.isStage ? 'stage' : 'presenter';
 document.documentElement.dataset.mode = mode;
 
+document.documentElement.classList.add(/Mac/i.test(navigator.userAgent) ? 'mac' : 'not-mac');
 createRoot(document.getElementById('root')!).render(<ErrorBoundary>{mode === 'stage' ? <Stage /> : <App />}</ErrorBoundary>);

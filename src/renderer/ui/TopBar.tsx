@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Board, UiState } from '../engine/board';
 import { Icon } from './Icon';
+import { k } from './platform';
 
 export function TopBar(props: {
   board: Board;
@@ -20,7 +21,7 @@ export function TopBar(props: {
     <header className="topbar">
       <div className="topbar-left">
         <img className="logo" src="./kik-mark-paper.svg" alt="Tarkika" />
-        <button className="btn ghost" onClick={props.onOpenBoards} title="All boards (⌘O)">
+        <button className="btn ghost" onClick={props.onOpenBoards} title={k("All boards (⌘O)")}>
           <Icon name="grid" size={18} />
         </button>
         <input
@@ -36,10 +37,10 @@ export function TopBar(props: {
         <span className={`save-dot ${ui.saveState}`} title={ui.saveState === 'saved' ? 'All changes saved' : ui.saveState === 'saving' ? 'Saving…' : 'Not saved — retrying'} />
       </div>
       <div className="topbar-center">
-        <button className="btn ghost" disabled={!ui.canUndo} onClick={() => board.undo()} title="Undo (⌘Z)">
+        <button className="btn ghost" disabled={!ui.canUndo} onClick={() => board.undo()} title={k("Undo (⌘Z)")}>
           <Icon name="undo" />
         </button>
-        <button className="btn ghost" disabled={!ui.canRedo} onClick={() => board.redo()} title="Redo (⇧⌘Z)">
+        <button className="btn ghost" disabled={!ui.canRedo} onClick={() => board.redo()} title={k("Redo (⇧⌘Z)")}>
           <Icon name="redo" />
         </button>
         <span className="sep" />
@@ -71,10 +72,10 @@ export function TopBar(props: {
           <Icon name="stage" size={18} />
           {stageOpen ? 'Stage live' : 'Open Stage'}
         </button>
-        <button className={`btn ghost${libraryOpen ? ' on' : ''}`} onClick={props.onToggleLibrary} title="Library (⌥⌘L)">
+        <button className={`btn ghost${libraryOpen ? ' on' : ''}`} onClick={props.onToggleLibrary} title={k("Library (⌥⌘L)")}>
           <Icon name="book" />
         </button>
-        <button className="btn ghost" onClick={props.onExport} title="Export PNG (⇧⌘E)">
+        <button className="btn ghost" onClick={props.onExport} title={k("Export PNG (⇧⌘E)")}>
           <Icon name="image" />
         </button>
         <button className="btn ghost" onClick={props.onOpenSettings} title="Settings">

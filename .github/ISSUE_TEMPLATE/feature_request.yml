@@ -1,0 +1,14 @@
+name: Idea for teaching
+description: Suggest something that would make teaching smoother
+labels: [idea]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: What were you trying to do while teaching?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

@@ -313,3 +313,6 @@ table.keys th { color: var(--muted); font-weight: 500; }
 .sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
 .sheet-keys { display: flex; gap: 4px; flex: none; text-align: right; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Windows / Linux: no traffic lights on the left; the system min/max/close buttons sit on the right. */
+.not-mac .topbar { padding: 0 146px 0 12px; }

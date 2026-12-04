@@ -1517,6 +1517,8 @@ export class Board {
   }
 
   /** Reads a group of strokes and replaces only the strokes that are clearly part of the words read. */
+  private noReaderToldOnce = false;
+
   private async autoReadWriting(inks: InkShape[], retry = false): Promise<void> {
     if (!inks.length) return;
     // Big single strokes (drawings, scribbles) are not handwriting.
@@ -1540,6 +1542,12 @@ export class Board {
       this.trace(`read ${inks.length} strokes: ${lines.map((l) => `"${l.text}" ${Math.round(l.confidence * 100)}%`).join(' / ') || '(nothing)'}`);
     } catch (err) {
       this.trace(`read failed: ${(err as Error).message}`);
+      // No reader on this system (e.g. Windows for now): say so once, then keep the ink as it is.
+      if (/not available on this system/.test((err as Error).message)) {
+        if (!this.noReaderToldOnce) this.onToast?.((err as Error).message);
+        this.noReaderToldOnce = true;
+        return;
+      }
       // Stay quiet in automatic mode; try once more shortly (e.g. the reader was still starting).
       if (retry) return;
       window.setTimeout(() => void this.autoReadWriting(inks.filter((s) => this.store.get(s.id) === s), true), 1500);

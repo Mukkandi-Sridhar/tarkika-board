@@ -1,10 +1,9 @@
 {
   "name": "tarkika-board",
   "productName": "Tarkika Board",
-  "version": "0.6.0",
-  "description": "A pen-first teaching whiteboard for AI educators.",
-  "author": "Tarkika",
-  "private": true,
+  "version": "0.7.0",
+  "description": "A pen-first, offline teaching whiteboard: handwriting becomes typed text, a clean Stage window for screen sharing, slides, PDF, code and math.",
+  "author": "Tarkika Board contributors",
   "main": "dist-electron/main/main.js",
   "scripts": {
     "dev": "npm run build:electron && concurrently -k \"vite\" \"wait-on tcp:5199 && cross-env TKB_DEV=1 electron .\"",
@@ -16,8 +15,10 @@
     "test": "vitest run",
     "test:e2e": "npm run build && node tests/e2e/run.mjs && node tests/e2e/features.mjs && node tests/e2e/robustness.mjs && node tests/e2e/auto.mjs",
     "dist": "npm run build && electron-builder --mac --universal",
-    "build:native": "sh native/build.sh",
-    "test:handwriting": "npm run build && node tests/handwriting/run.mjs 200"
+    "build:native": "node native/build.mjs",
+    "test:handwriting": "npm run build && node tests/handwriting/run.mjs 200",
+    "dist:mac": "npm run build && electron-builder --mac --universal",
+    "dist:win": "npm run build && electron-builder --win --x64 --arm64"
   },
   "devDependencies": {
     "@fontsource/caveat": "5.3.0",
@@ -49,7 +50,7 @@
   "build": {
     "appId": "com.tarkika.board",
     "productName": "Tarkika Board",
-    "copyright": "Copyright © 2026 Tarkika",
+    "copyright": "Copyright © 2026 Tarkika Board contributors",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -78,17 +79,55 @@
       "extendInfo": {
         "NSHighResolutionCapable": true,
         "LSApplicationCategoryType": "public.app-category.education"
-      }
+      },
+      "extraResources": [
+        {
+          "from": "build/native/tkb-helper",
+          "to": "tkb-helper"
+        }
+      ]
     },
     "dmg": {
       "title": "Tarkika Board",
       "artifactName": "Tarkika-Board-${version}-mac-universal.${ext}"
     },
-    "extraResources": [
-      {
-        "from": "build/native/tkb-helper",
-        "to": "tkb-helper"
-      }
-    ]
-  }
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Tarkika-Board-${version}-windows-${arch}-setup.${ext}",
+      "shortcutName": "Tarkika Board"
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mukkandi-Sridhar/tarkika-board.git"
+  },
+  "homepage": "https://github.com/Mukkandi-Sridhar/tarkika-board",
+  "keywords": [
+    "whiteboard",
+    "teaching",
+    "handwriting",
+    "pen",
+    "tablet",
+    "xp-pen",
+    "wacom",
+    "offline",
+    "electron",
+    "education"
+  ],
+  "private": true
 }
