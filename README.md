@@ -1,105 +1,133 @@
+<div align="center">
+
+<img src="brand/kik-mark.svg" alt="" height="64" />
+
 # Tarkika Board
 
-A pen-first teaching whiteboard for AI classes. It runs on this Mac only: no account, no internet, nothing to log out of.
+**The whiteboard for people who teach with a pen.**
 
-## Install (iMac Intel and MacBook Neo)
+Write by hand and it becomes clean typed text. Share a clean Stage window in Zoom, Meet or Teams while your notes stay private. Fully offline: no account, no cloud, no subscription.
 
-1. Open `release/Tarkika-Board-0.6.0-mac-universal.dmg` and drag **Tarkika Board** into **Applications**.
-   The same file runs natively on Intel and Apple Silicon. It needs macOS 13 or newer.
-2. The first time, macOS says it can't check the app (it isn't from the App Store). Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once per Mac.
-3. To use it on the other Mac, copy the `.dmg` (AirDrop or USB) and repeat steps 1–2.
+[**Download for Mac**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [**Download for Windows**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [Report a bug](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose)
 
-## Set up the XP-Pen Deco mini7 V2
+[![CI](https://github.com/Mukkandi-Sridhar/tarkika-board/actions/workflows/ci.yml/badge.svg)](https://github.com/Mukkandi-Sridhar/tarkika-board/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-In the XP-Pen driver (PenTablet), set the express keys to these keystrokes:
+<img src="docs/images/board.png" alt="Tarkika Board: a typed title with a hand-drawn underline, a RAG pipeline diagram, an attention formula circled in pen, and a Python code block" width="900" />
+
+</div>
+
+## Why
+
+Most whiteboard apps are built for sticky-note meetings, not for a teacher holding a pen for two hours. Tarkika Board is built around that teacher:
+
+- **The pen comes first.** Ink is drawn the instant the pen moves, with real pressure. Graphics-tablet side buttons scroll the board, and every express key can be mapped.
+- **Handwriting becomes text, quietly.** Pause, and what you wrote turns into typed text at the same size, in the same place. Words that are already typed never change when you carry on writing.
+- **Your audience sees only the board.** The Stage window mirrors your board for screen sharing. Your library, notes and tools stay on your side.
+- **It's yours, forever.** Boards are plain JSON files in your Documents folder, saved crash-safely with daily backups. There's no login and no server to shut down.
+
+## Features
+
+| | |
+| --- | --- |
+| ✍️ **Handwriting → typed text** | Automatic after a short pause, or on demand with `K`. On-device and English only. It knows AI and computer science vocabulary. "Did you mean" offers other readings, and undo brings the ink back. |
+| 🖊️ **Pen-first ink** | Pressure, highlighter, eraser (hold a key to erase only while it's held), laser pointer with a fading trail, spotlight, and 9 pen presets. Ink stays exactly as you draw it: nothing snaps by itself. |
+| 🖥️ **Stage window** | Share this window instead of your screen. It mirrors your view at the same shape, with live ink, laser and pen position. |
+| 🧩 **Ready-made AI diagrams** | Neuron, neural network, transformer block, attention matrix, encoder–decoder, RAG, agent loop, tokens, embeddings, training loop and loss curve. Every part stays editable. |
+| ➡️ **Sticky arrows** | Arrows attached to shapes follow them when you move the shapes. |
+| 🎞️ **Slides and presenting** | Turn any area into a slide. Present with a timer, notes and the next slide on your screen; your audience sees only the slide. |
+| 📄 **PDF import** | Every page becomes a slide you can write on. |
+| 💻 **Code and math** | Syntax-coloured code blocks, plus LaTeX formulas typeset offline (MathJax). |
+| 🖼️ **Images and your own library** | Paste, drag and drop, cut and copy. A searchable library of your own figures, with labelled placeholders, that the audience never sees. |
+| ⌨️ **Made for tablets** | Built for XP-Pen, Wacom and Huion tablets, though only the XP-Pen Deco mini7 V2 has been tried with a real pen so far. Every shortcut can be re-learned by pressing the express key, and `?` shows them all. |
+| 💾 **Never lose work** | Atomic saves, daily backups for 30 days, and automatic recovery from a damaged file. Boards are plain JSON. |
+
+## Download
+
+Get the latest version from [**Releases**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest).
+
+| | Mac (Intel and Apple Silicon, macOS 13+) | Windows 10 / 11 (x64 and ARM) |
+| --- | --- | --- |
+| Pen ink, Stage, slides, diagrams, code, math, images | ✅ | ✅ |
+| Handwriting → typed text | ✅ (Apple's on-device recogniser) | 🚧 planned: the Windows ink recogniser ([help wanted](CONTRIBUTING.md#good-first-contributions)) |
+| PDF import | ✅ | 🚧 planned |
+
+The Windows build is new. It is built and launch-tested automatically on Windows, but nobody has used it with a real pen yet. Please [tell us how it goes](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose).
+
+**First launch on Mac:** the app isn't from the App Store, so macOS asks first. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
+
+**First launch on Windows:** if SmartScreen appears, click **More info › Run anyway**.
+
+## Teaching in a meeting
+
+1. Click **Open Stage**.
+2. In Zoom, Meet or Teams, choose **Share › Window › "Tarkika Board — Stage"**. Don't share the whole screen.
+3. Teach on your own window. The audience sees your board, ink, laser and pen position, and never your library, notes or tools.
+
+## Pen tablet setup (example: XP-Pen Deco mini7 V2)
+
+Set the express keys in your tablet's driver to these keystrokes:
 
 | Key | Keystroke | Does |
-|---|---|---|
-| K1 | `P` | Pen (press again: next pen preset) |
+| --- | --- | --- |
+| K1 | `P` | Pen (press again for the next pen preset) |
 | K2 | `E` | Eraser (hold = erase only while held) |
-| K3 | `⌘ Z` | Undo |
-| K4 | `⇧ ⌘ Z` | Redo |
+| K3 | `⌘Z` / `Ctrl+Z` | Undo |
+| K4 | `⇧⌘Z` / `Ctrl+Shift+Z` | Redo |
 | K5 | `Space` | Hold and drag the pen to scroll |
-| K6 | `N` | Glide to a clean page below · next slide when presenting |
-| K7 | `L` | Laser pointer (hold = laser only while held) |
+| K6 | `N` | A clean page below; the next slide when presenting |
+| K7 | `L` | Laser pointer |
 | K8 | `K` | Turn what you just wrote into typed text |
-| Pen lower button | Right click | Drag = scroll the board · click = quick menu at the pen |
-| Pen upper button | Middle click | Same as above |
+| Pen button | Right or middle click | Drag to scroll; click for the quick menu |
 
-Every shortcut can be changed in **Settings › Shortcuts**: click Change, then press the express key. **Settings › Pen & tablet** has a live pen test showing pressure, tilt and buttons. If pressure stays at 0.500, allow the XP-Pen driver under **Privacy & Security › Accessibility** and **Input Monitoring**.
-
-## Teaching features
-
-| Feature | How |
-|---|---|
-| Auto-convert (on by default) | Just write. When you pause (1.6 s by default; Quick, Normal or Relaxed in Settings › Smart shapes), your handwriting becomes typed text at the same size, and you stay in pen mode to keep writing. If you carry on writing next to words that just converted (the next words, the next line, crossing a t, dotting an i), they go back to ink and the whole sentence is read again together. That's more accurate and keeps one size per sentence. Resting the pen mid-word never turns letters into lines. Underlines stay lines. A circle, box or triangle drawn on its own snaps clean after the same pause. That includes circles that start with a curl, slanted boxes, and boxes drawn in two or three strokes. Straight lines only snap if you hold the pen still at the end. Small loops (the "o" in hello) stay letters, drawings stay ink, and a circle drawn around a word stays a circle. The green **Auto** button in the tool rail (or `⇧K`) turns it on or off. `⌘Z` undoes any conversion. |
-| Double-tap the board | Built for pen taps: a little wobble is fine. With the pen tool, double-tap the board to switch to **Select** (the tap leaves no dots). In Select or any other tool, double-tap to go back to **Pen**. In Select, double-tapping a text, code or formula block edits it. |
-| Handwriting → typed text (now) | Write a word or line, then press `K` (or K8). It converts what you just wrote, or the ink you selected. It uses Apple's on-device recognition, English only, and needs no internet. It knows AI vocabulary and phrases (softmax, RAG, loss function…). "Did you mean" buttons offer the other readings. `⌘Z` brings the ink back. |
-| Pen dot | While drawing, the system cursor is replaced by a dot in your pen's colour and size, with a Tarkika ochre ring. The audience sees a small ochre dot where your pen is (Settings › Sharing can turn it off). |
-| Sticky arrows | Arrow tool (`A`): start on one shape and end on another. The arrow stays attached when you move either shape. With Smart shapes on, a straight pen line held still between two shapes becomes an attached arrow too. |
-| AI diagrams | Side panel › **Diagrams**: neuron, neural network, transformer block, attention matrix, encoder–decoder, RAG pipeline, agent loop, tokens, embedding vector, training loop and loss curve. Click one or drag it onto the board. Every part stays editable. |
-| Slides | Side panel › **Slides** › Add slide (`⇧S`) puts a 16:9 slide around what you see. You can rename and reorder slides and add speaker notes. |
-| Presenting | `⌘↩` or **Present**. `N` / `→` goes to the next slide and `Shift+N` / `←` to the previous one; `Esc` ends. Your window shows a timer, the next slide and your notes. The Stage window shows only the current slide. |
-| PDF import | File › Import PDF (`⇧⌘I`), or drop a PDF on the board. Each page becomes a slide you can write on. |
-| Code | `⇧⌘C`: a code block with syntax colours (Python, JavaScript, JSON, Bash). Double-click to edit; Tab indents. |
-| Math | `⇧⌘M`: type LaTeX or pick a ready formula (softmax, attention, cross-entropy…). It renders as sharp typeset maths, offline. |
-
-## Teaching in a meeting (keeps the library private)
-
-Click **Open Stage**. In Zoom, Meet or Teams choose **Share › Window › "Tarkika Board — Stage"**. Don't share the whole screen.
-
-- The Stage window shows exactly the area you see on your board, nothing more or less. It keeps your board's shape when you resize it. In full screen, black bars fill any leftover space.
-- The audience sees your ink, the laser, the spotlight and your pen's position, live.
-- The library, tools, notes and timer stay on your side.
-- A small, faint Tarkika mark sits in the corner (Settings › Sharing can turn it off).
+Every shortcut can be changed in **Settings › Shortcuts**: click Change, then press the key. **Settings › Pen & tablet** has a live pressure and tilt test.
 
 ## Where your work lives
 
-`~/Documents/Tarkika Board/`
-
+`Documents/Tarkika Board/`
 - `Boards/`: one plain JSON file per board.
-- `Assets/`: images used on boards.
-- `Library/`: the Ship Real AI library (images and `library.json`).
-- `Backups/`: one copy of each changed board per day, kept 30 days. Deleted boards go to `Backups/Deleted`.
+- `Assets/`: the images used on boards, stored once each.
+- `Library/`: your image library.
+- `Backups/`: daily copies, kept for 30 days.
 
-Saving is automatic and crash-safe. A damaged board file is restored from the newest backup automatically.
-
-## Ship Real AI library
-
-The book's 82 figures and its cover were extracted from the manuscript PDF. Each one was rendered at 300 dpi, cropped to its figure and labelled with its figure number, caption and chapter. To redo it from a new version of the book:
+## Build from source
 
 ```bash
-python3 tools/extract_book_figures.py book-source/Ship-Real-AI.pdf library-build
+git clone https://github.com/Mukkandi-Sridhar/tarkika-board.git
 ```
 
 ```bash
-npm run build:electron && node tools/import_library.cjs library-build
-```
-
-Open `library-build/review.html` to check every crop by eye. Running the import again skips images that are already in the library. Use **Placeholder** in the library to add labelled empty slots, then drop or pick an image to fill one.
-
-## Development
-
-```bash
-npm install
+cd tarkika-board && npm install
 ```
 
 ```bash
-npm test
+npm start
 ```
 
-```bash
-npm run test:e2e
-```
+| Command | Does |
+| --- | --- |
+| `npm test` | Unit tests: ink recognition, undo, storage and recovery, shortcuts, text joining |
+| `node tests/e2e/launch.mjs` | Opens the real app, draws, undoes, saves and reopens (Mac and Windows) |
+| `npm run test:e2e` | The full app suites: auto-convert, Stage, slides, diagrams, robustness, latency (macOS) |
+| `npm run test:handwriting` | 200 handwriting cases in 13 styles, with a report (macOS) |
+| `npm run dist:mac` / `npm run dist:win` | Build the installers into `release/` |
 
-```bash
-npm run dist
-```
+On a Mac, the build also compiles a small Swift helper (`native/`) that reads handwriting and renders PDFs. It needs the Xcode command-line tools.
 
-- `npm install` sets up the project (`.npmrc` enables `legacy-peer-deps` to work around an npm bug).
-- `npm test` runs the unit tests: smart shapes, undo, storage, recovery, library and shortcuts.
-- `npm run test:e2e` drives the real app. The first suite covers drawing, undo, snapping, eraser, text, paging, the library, the Stage window and restarts. The second covers diagrams, sticky arrows, code, math, handwriting, PDF import and presenting on both screens.
-- `npm run test:handwriting` writes 200 handwriting cases as real pen strokes in 13 styles, with different sizes, slants, shaky hands, wavy baselines and two-line cases. It converts each one and writes `tests/handwriting/out/report.md`.
-- `npm run dist` builds the universal `.dmg` into `release/`, including the small native helper (`native/helper.swift`) for handwriting and PDFs. Building it needs Xcode's command-line tools.
+## Roadmap
 
-`docs/PLAN.md` has the full product plan and the roadmap.
+- Handwriting → text on Windows (Windows ink recogniser)
+- PDF import on Windows and Linux
+- Linux build
+- More languages for handwriting and the interface
+- Recording a lesson as video
+
+Ideas are welcome: [open an issue](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose).
+
+## Contributing
+
+Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers how the code is laid out, the house rules (never lose a teacher's work, never slow the pen) and good first tasks.
+
+## License
+
+The code is [MIT](LICENSE). The Tarkika name and logo are not covered by that license; see [TRADEMARKS.md](TRADEMARKS.md).

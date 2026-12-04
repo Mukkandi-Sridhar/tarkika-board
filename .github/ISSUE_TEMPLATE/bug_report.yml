@@ -1,0 +1,27 @@
+name: Something went wrong
+description: Report a bug
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      placeholder: "1. Pick the pen\n2. Write 'hello'\n3. …"
+  - type: input
+    id: system
+    attributes:
+      label: Computer, system and pen tablet
+      placeholder: "MacBook Air M3, macOS 26.1, XP-Pen Deco mini7 V2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tarkika Board version
+      placeholder: "0.6.0"

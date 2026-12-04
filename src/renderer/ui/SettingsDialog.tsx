@@ -5,6 +5,7 @@ import { DEFAULT_PRESETS } from '../engine/board';
 import { ACTIONS, DEFAULT_KEYMAP, EXPRESS_KEY_SUGGESTION, type ActionId, comboFromEvent, prettyCombo, rebind } from '../engine/keymap';
 import type { Settings } from './App';
 import { Icon } from './Icon';
+import { k } from './platform';
 
 type Tab = 'tablet' | 'shortcuts' | 'smart' | 'board' | 'sharing';
 
@@ -44,7 +45,7 @@ export function SettingsDialog({ board, ui, settings, saveSettings, onClose }: {
                 <input type="checkbox" checked={ui.autoConvert} onChange={(e) => board.setAutoConvert(e.target.checked)} />
                 <span>
                   <strong>Auto-convert while writing</strong>
-                  <small>Pause briefly and your handwriting becomes typed text. Typed words never change once they appear: new words on the same line are added after them at the same size, and a late i-dot or t-cross is taken in. Drawings, boxes and lines stay exactly as you drew them, and ⌘Z always undoes. Shortcut: ⇧K.</small>
+                  <small>Pause briefly and your handwriting becomes typed text. Typed words never change once they appear: new words on the same line are added after them at the same size, and a late i-dot or t-cross is taken in. Drawings, boxes and lines stay exactly as you drew them, and {k('⌘Z')} always undoes. Shortcut: ⇧K.</small>
                 </span>
               </label>
               <div className="field">
@@ -146,7 +147,7 @@ export function SettingsDialog({ board, ui, settings, saveSettings, onClose }: {
                 <button
                   className="btn small ghost danger"
                   onClick={() => {
-                    if (confirm('Clear everything on this board? You can undo with ⌘Z.')) board.clearPage();
+                    if (confirm(k('Clear everything on this board? You can undo with ⌘Z.'))) board.clearPage();
                   }}
                 >
                   Clear board

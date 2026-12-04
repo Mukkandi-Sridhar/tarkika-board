@@ -7,6 +7,7 @@ import { BOARD_COLORS, boundsOf, drawShape } from '../engine/render';
 import { type Box, boxUnion } from '../engine/geometry';
 import { LibraryPanel } from './LibraryPanel';
 import { Icon } from './Icon';
+import { k } from './platform';
 
 export type PanelTab = 'library' | 'diagrams' | 'slides';
 
@@ -35,7 +36,7 @@ export function SidePanel(props: {
           </button>
         ))}
         <span style={{ flex: 1 }} />
-        <button className="btn ghost" title="Hide panel (⌥⌘L)" onClick={props.onClose}>
+        <button className="btn ghost" title={k("Hide panel (⌥⌘L)")} onClick={props.onClose}>
           <Icon name="eyeoff" size={18} />
         </button>
       </div>
@@ -125,10 +126,10 @@ function SlidesPanel({ board, ui }: { board: Board; ui: UiState }) {
         <button className="btn small" onClick={() => setSelected(board.addSlide().id)} title="Adds a 16:9 slide around what you see (Shift+S)">
           <Icon name="plus" size={16} /> Add slide
         </button>
-        <button className="btn small primary" disabled={!slides.length} onClick={() => board.startPresenting(Math.max(0, slides.findIndex((f) => f.id === selected)))} title="Present (⌘↩)">
+        <button className="btn small primary" disabled={!slides.length} onClick={() => board.startPresenting(Math.max(0, slides.findIndex((f) => f.id === selected)))} title={k("Present (⌘↩)")}>
           <Icon name="stage" size={16} /> Present
         </button>
-        <button className="btn small ghost" onClick={() => void window.tkb.native.importPdf(null).then((r) => r && 'pages' in r && board.placePdfPages(r.name, r.pages, true))} title="Import a PDF as slides (⇧⌘I)">
+        <button className="btn small ghost" onClick={() => void window.tkb.native.importPdf(null).then((r) => r && 'pages' in r && board.placePdfPages(r.name, r.pages, true))} title={k("Import a PDF as slides (⇧⌘I)")}>
           PDF
         </button>
       </div>

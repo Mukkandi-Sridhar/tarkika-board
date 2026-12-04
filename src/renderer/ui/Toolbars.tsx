@@ -2,6 +2,7 @@ import type { Board, Preset, Tool, UiState } from '../engine/board';
 import { PALETTE } from '../engine/board';
 import { CODE_LANGS, FONTS, type CodeLang, type FontId } from '../../shared/model';
 import { Icon, type IconName } from './Icon';
+import { k } from './platform';
 
 const TOOLS: { tool: Tool; icon: IconName; label: string; key: string }[] = [
   { tool: 'pen', icon: 'pen', label: 'Pen', key: 'P' },
@@ -33,7 +34,7 @@ export function ToolRail({ board, ui, onHelp }: { board: Board; ui: UiState; onH
       <button
         className={`tool auto${ui.autoConvert ? ' on' : ''}`}
         data-tip={ui.autoConvert ? 'Auto-convert ON: writing becomes text after a short pause' : 'Auto-convert OFF: press K to convert'}
-        data-key="⇧K"
+        data-key={k("⇧K")}
         aria-label="Auto-convert on or off (⇧K)"
         onClick={() => board.setAutoConvert(!ui.autoConvert)}
       >
@@ -43,13 +44,13 @@ export function ToolRail({ board, ui, onHelp }: { board: Board; ui: UiState; onH
       <button className={`tool${ui.converting ? ' busy' : ''}`} data-tip="Handwriting → typed text" data-key="K" aria-label="Handwriting to typed text (K)" onClick={() => void board.convertHandwriting()}>
         <Icon name="handwriting" size={22} />
       </button>
-      <button className="tool" data-tip="Code block" data-key="⇧⌘C" aria-label="Insert code block" onClick={() => board.insertCode()}>
+      <button className="tool" data-tip="Code block" data-key={k("⇧⌘C")} aria-label="Insert code block" onClick={() => board.insertCode()}>
         <Icon name="code" size={22} />
       </button>
-      <button className="tool" data-tip="Math formula" data-key="⇧⌘M" aria-label="Insert math formula" onClick={() => board.insertMath()}>
+      <button className="tool" data-tip="Math formula" data-key={k("⇧⌘M")} aria-label="Insert math formula" onClick={() => board.insertMath()}>
         <Icon name="sigma" size={22} />
       </button>
-      <button className="tool" data-tip="Import PDF" data-key="⇧⌘I" aria-label="Import PDF" onClick={() => window.dispatchEvent(new CustomEvent('tkb-menu', { detail: 'import.pdf' }))}>
+      <button className="tool" data-tip="Import PDF" data-key={k("⇧⌘I")} aria-label="Import PDF" onClick={() => window.dispatchEvent(new CustomEvent('tkb-menu', { detail: 'import.pdf' }))}>
         <Icon name="pdf" size={22} />
       </button>
       <div className="rail-spacer" />
@@ -117,7 +118,7 @@ export function QuickBar({ board, ui, onPresetsChange }: { board: Board; ui: UiS
         <>
           <span className="sep" />
           <div className="qb-group">
-            <button className="btn ghost" title="Duplicate (⌘D)" onClick={() => board.duplicate()}>
+            <button className="btn ghost" title={k("Duplicate (⌘D)")} onClick={() => board.duplicate()}>
               <Icon name="copy" size={18} />
             </button>
             <button className="btn ghost" title="Bring to front" onClick={() => board.bringToFront()}>

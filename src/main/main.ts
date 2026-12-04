@@ -45,14 +45,20 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 
 /** Path of the bundled native helper (handwriting recognition, PDF rendering). */
+const isMac = process.platform === 'darwin';
+const HELPER_MISSING = isMac
+  ? 'The native helper is missing. Run: sh native/build.sh'
+  : 'Handwriting reading and PDF import are not available on this system yet (they use the macOS helper). Everything else works.';
+
 function helperPath(): string {
-  return app.isPackaged ? path.join(process.resourcesPath, 'tkb-helper') : path.join(app.getAppPath(), 'build', 'native', 'tkb-helper');
+  const name = process.platform === 'win32' ? 'tkb-helper.exe' : 'tkb-helper';
+  return app.isPackaged ? path.join(process.resourcesPath, name) : path.join(app.getAppPath(), 'build', 'native', name);
 }
 
 function runHelper(args: string[], timeoutMs: number): Promise<Record<string, unknown>> {
   return new Promise((resolve) => {
     const exe = helperPath();
-    if (!fs.existsSync(exe)) return resolve({ error: 'The native helper is missing. Run: sh native/build.sh' });
+    if (!fs.existsSync(exe)) return resolve({ error: HELPER_MISSING });
     execFile(exe, args, { timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
       try {
         const out = JSON.parse(String(stdout).trim().split('\n').pop() || '{}');
@@ -184,8 +190,10 @@ function createPresenter(): void {
     minHeight: 600,
     title: 'Tarkika Board',
     backgroundColor: '#1d1d1f',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 14, y: 14 },
+    // Mac: traffic lights sit in the top bar. Windows/Linux: the system draws min/max/close over the top bar.
+    ...(isMac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 14 } }
+      : { titleBarStyle: 'hidden' as const, titleBarOverlay: { color: '#1d1d1f', symbolColor: '#f5f5f7', height: 47 }, autoHideMenuBar: true }),
     show: false,
     webPreferences: webPrefs(false),
   });
@@ -448,7 +456,7 @@ function buildMenu(): void {
   const send = (action: string) => () => presenter?.webContents.send('menu:action', action);
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      { role: 'appMenu' },
+      ...(isMac ? [{ role: 'appMenu' as const }] : []),
       {
         label: 'File',
         submenu: [
@@ -457,9 +465,10 @@ function buildMenu(): void {
           { type: 'separator' },
           { label: 'Import PDF…', accelerator: 'CmdOrCtrl+Shift+I', click: send('import.pdf') },
           { label: 'Export as PNG…', accelerator: 'CmdOrCtrl+Shift+E', click: send('board.exportPng') },
-          { label: 'Show Data Folder in Finder', click: () => void shell.openPath(dataRoot) },
+          { label: isMac ? 'Show Data Folder in Finder' : 'Show Data Folder', click: () => void shell.openPath(dataRoot) },
           { type: 'separator' },
           { role: 'close' },
+          ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }]),
         ],
       },
       {
