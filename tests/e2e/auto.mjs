@@ -55,6 +55,7 @@ try {
   await win.waitForFunction(() => window.__tkbBoard.store.all().some((s) => s.type === 'text'), null, { timeout: 8000 }).catch(() => {});
   let all = await shapes();
   const t1 = all.find((s) => s.type === 'text');
+  if (!(t1 && /hello/i.test(t1.text))) console.log('TRACE\n' + (await B(() => window.__tkbBoard.traceLog.slice(-20))).join('\n'));
   check(t1 && /hello/i.test(t1.text), `writing became text with no button press (read “${t1?.text ?? ''}”)`);
   check(!all.some((s) => s.type === 'ink'), 'the handwriting ink was replaced');
   check((await B(() => window.__tkbBoard.ui.tool)) === 'pen', 'still in pen mode after converting (keep writing)');
@@ -107,7 +108,8 @@ try {
     }, list);
   const sz = 70, X = 100, Y = 120;
   await rest(HELLO(X, Y, sz));
-  await win.waitForTimeout(2600); // thinking pause: "HELLO" converts
+  // Thinking pause: "HELLO" converts (wait for it rather than a fixed time).
+  await win.waitForFunction(() => window.__tkbBoard.store.all().some((s) => s.type === 'text' && s.y > 19900), null, { timeout: 10000 }).catch(() => {});
   const hello1 = await B(() => window.__tkbBoard.store.all().filter((s) => s.type === 'text' && s.y > 19900).map((s) => ({ id: s.id, x: s.x, y: s.y, fontSize: s.fontSize, text: s.text }))[0]);
   const TEN = (x0, y0, s0) => [
     poly([x0, y0], [x0 + s0 * 0.6, y0]), poly([x0 + s0 * 0.3, y0], [x0 + s0 * 0.3, y0 + s0]),
