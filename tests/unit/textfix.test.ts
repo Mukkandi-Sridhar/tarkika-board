@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import { TextFixer, editDistance } from '../../src/main/textfix';
 
+const hasDict = fs.existsSync('/usr/share/dict/words');
 const dict = new Set(
   fs.existsSync('/usr/share/dict/words')
     ? fs.readFileSync('/usr/share/dict/words', 'utf8').split('\n').map((w) => w.toLowerCase())
@@ -32,7 +33,7 @@ describe('handwriting clean-up', () => {
     expect(f.improve({ text: 'Accuracy 95%', alternatives: [] }).text).toBe('Accuracy 95%');
     expect(f.improve({ text: 'RELU', alternatives: [] }).text).toBe('RELU');
   });
-  it('accepts plurals and verb forms of known words', () => {
+  it.skipIf(!hasDict)('accepts plurals and verb forms of known words', () => {
     expect(f.isKnown('networks')).toBe(true);
     expect(f.isKnown('learned')).toBe(true);
   });
@@ -52,7 +53,12 @@ describe('handwriting clean-up', () => {
     ];
     for (const [text, alternatives, want] of cases) expect(f.improve({ text, alternatives }).text, text).toBe(want);
   });
-  it('does not force phrases onto unrelated writing', () => {
+  it('leaves ordinary words alone when there is no English word list (Windows)', () => {
+    const bare = new TextFixer(new Set());
+    expect(bare.improve({ text: 'the boss said', alternatives: [] }).text).toBe('the boss said');
+    expect(bare.improve({ text: 'the cat sat', alternatives: [] }).text).toBe('the cat sat');
+  });
+  it.skipIf(!hasDict)('does not force phrases onto unrelated writing', () => {
     expect(f.improve({ text: 'the boss said', alternatives: [] }).text).toBe('the boss said');
     expect(f.improve({ text: 'fine dining', alternatives: [] }).text).toBe('fine dining');
     expect(f.improve({ text: 'Plan A', alternatives: [] }).text).toBe('Plan A');
