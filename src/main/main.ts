@@ -1,5 +1,6 @@
 // Tarkika Board — main process: windows, file access, the presenter → audience (stage) link.
 import { app, BrowserWindow, ClipboardItem, Menu, clipboard, dialog, ipcMain, nativeImage, net, protocol, screen, session, shell } from 'electron';
+import * as zlib from 'node:zlib';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -10,14 +11,17 @@ import { Library } from './library';
 import { TextFixer } from './textfix';
 
 let fixer: TextFixer | null = null;
-/** English word list that ships with macOS, plus the AI vocabulary (loaded once, on first use). */
+/** English word list (bundled), plus the AI vocabulary (loaded once, on first use). */
 function textFixer(): TextFixer {
   if (!fixer) {
     let words = new Set<string>();
+    // The English word list ships with the app (same on every system); the macOS one is a fallback.
+    const bundled = app.isPackaged ? path.join(process.resourcesPath, 'words-en.txt.gz') : path.join(app.getAppPath(), 'resources', 'words-en.txt.gz');
     try {
-      words = new Set(fs.readFileSync('/usr/share/dict/words', 'utf8').split('\n').map((w) => w.trim().toLowerCase()).filter(Boolean));
+      const text = fs.existsSync(bundled) ? zlib.gunzipSync(fs.readFileSync(bundled)).toString('utf8') : fs.readFileSync('/usr/share/dict/words', 'utf8');
+      words = new Set(text.split('\n').map((w) => w.trim().toLowerCase()).filter(Boolean));
     } catch {
-      /* no word list: only the AI vocabulary is used */
+      /* no word list: ordinary words are left alone, only AI vocabulary is fixed */
     }
     fixer = new TextFixer(words);
   }
