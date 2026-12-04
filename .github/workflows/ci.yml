@@ -16,8 +16,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-dotnet@v4
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: 8.0.x
+      - name: English handwriting recogniser (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Get-WindowsCapability -Online -Name 'Language.Handwriting~~~en-US*' | Format-Table Name, State
+          Get-WindowsCapability -Online -Name 'Language.Handwriting~~~en-US*' | Where-Object State -ne 'Installed' | Add-WindowsCapability -Online
       - run: npm ci
       - run: npm test
       - run: npm run build
       - name: Launch the app, draw, save, reopen
         run: node tests/e2e/launch.mjs
+      - name: Handwriting to text and auto-convert
+        run: node tests/e2e/handwriting.mjs

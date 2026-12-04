@@ -71,8 +71,11 @@ export interface TkbApi {
     writeClipboardImage(asset: string): Promise<boolean>;
   };
   native: {
-    /** Reads handwriting / text in a PNG (Apple Vision, English, on this Mac). */
-    ocr(png: ArrayBuffer): Promise<{ lines: OcrLine[] } | { error: string }>;
+    /**
+     * Reads handwriting, English, on this computer. macOS reads the PNG (Apple Vision); Windows reads the pen
+     * strokes (Windows ink recogniser), given in the PNG's pixels, so the boxes come back in the same frame.
+     */
+    ocr(png: ArrayBuffer, ink?: { width: number; height: number; strokes: number[][] }): Promise<{ lines: OcrLine[] } | { error: string }>;
     /** Renders a PDF's pages to images (asks for a file when path is null). */
     importPdf(path: string | null): Promise<PdfImportResult | { error: string } | null>;
     /** The local path of a dropped file (needed for PDFs). */

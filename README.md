@@ -49,10 +49,10 @@ Get the latest version from [**Releases**](https://github.com/Mukkandi-Sridhar/t
 | | Mac (Intel and Apple Silicon, macOS 13+) | Windows 10 / 11 (x64 and ARM) |
 | --- | --- | --- |
 | Pen ink, Stage, slides, diagrams, code, math, images | ✅ | ✅ |
-| Handwriting → typed text | ✅ (Apple's on-device recogniser) | 🚧 planned: the Windows ink recogniser ([help wanted](CONTRIBUTING.md#good-first-contributions)) |
+| Handwriting → typed text | ✅ (Apple's on-device recogniser) | ✅ (Windows' own ink recogniser, reading your pen strokes; needs the English handwriting feature, which Windows usually has: *Settings › Time & language › Language › English › Handwriting*) |
 | PDF import | ✅ | 🚧 planned |
 
-The Windows build is new. It is built and launch-tested automatically on Windows, but nobody has used it with a real pen yet. Please [tell us how it goes](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose).
+The Windows build is new. It is built and tested automatically on Windows (including handwriting → text from known pen strokes), but nobody has used it with a real pen yet. Please [tell us how it goes](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose).
 
 **First launch on Mac:** the app isn't from the App Store, so macOS asks first. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
 
@@ -108,15 +108,15 @@ npm start
 | --- | --- |
 | `npm test` | Unit tests: ink recognition, undo, storage and recovery, shortcuts, text joining |
 | `node tests/e2e/launch.mjs` | Opens the real app, draws, undoes, saves and reopens (Mac and Windows) |
+| `node tests/e2e/handwriting.mjs` | Writes known words with pen strokes and checks they become text, by hand and by auto-convert (Mac and Windows) |
 | `npm run test:e2e` | The full app suites: auto-convert, Stage, slides, diagrams, robustness, latency (macOS) |
 | `npm run test:handwriting` | 200 handwriting cases in 13 styles, with a report (macOS) |
 | `npm run dist:mac` / `npm run dist:win` | Build the installers into `release/` |
 
-On a Mac, the build also compiles a small Swift helper (`native/`) that reads handwriting and renders PDFs. It needs the Xcode command-line tools.
+The build also compiles a small native helper (`native/`) that reads handwriting. On a Mac it is Swift (Apple Vision, and PDFKit for PDFs) and needs the Xcode command-line tools. On Windows it is C# (`native/windows/`, the Windows ink recogniser) and needs the [.NET 8 SDK](https://dotnet.microsoft.com/download); without it the app still builds, with handwriting reading off.
 
 ## Roadmap
 
-- Handwriting → text on Windows (Windows ink recogniser)
 - PDF import on Windows and Linux
 - Linux build
 - More languages for handwriting and the interface
