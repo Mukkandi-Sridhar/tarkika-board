@@ -50,13 +50,33 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 /** Path of the bundled native helper (handwriting recognition, PDF rendering). */
 const isMac = process.platform === 'darwin';
+const isWin = process.platform === 'win32';
 const HELPER_MISSING = isMac
   ? 'The native helper is missing. Run: sh native/build.sh'
-  : 'Handwriting reading and PDF import are not available on this system yet (they use the macOS helper). Everything else works.';
+  : isWin
+    ? 'Handwriting reading is not available on this system: the Windows helper is missing (build it with npm run build:native and the .NET 8 SDK). Everything else works.'
+    : 'Handwriting reading and PDF import are not available on this system yet (they use the macOS helper). Everything else works.';
+const PDF_UNAVAILABLE = 'PDF import is not available on this system yet (it uses the macOS helper). Everything else works.';
 
 function helperPath(): string {
-  const name = process.platform === 'win32' ? 'tkb-helper.exe' : 'tkb-helper';
-  return app.isPackaged ? path.join(process.resourcesPath, name) : path.join(app.getAppPath(), 'build', 'native', name);
+  if (isWin) {
+    // Development builds keep one helper per arch (build/native/win-x64, win-arm64); installers ship this PC's one.
+    return app.isPackaged ? path.join(process.resourcesPath, 'tkb-helper.exe') : path.join(app.getAppPath(), 'build', 'native', `win-${process.arch}`, 'tkb-helper.exe');
+  }
+  return app.isPackaged ? path.join(process.resourcesPath, 'tkb-helper') : path.join(app.getAppPath(), 'build', 'native', 'tkb-helper');
+}
+
+/** Pen strokes for the Windows ink recogniser, in the pixels of the picture sent with them. */
+interface InkRequest {
+  width: number;
+  height: number;
+  strokes: number[][];
+}
+
+function validInk(ink: unknown): InkRequest | undefined {
+  const i = ink as InkRequest | undefined;
+  if (!i || !(i.width > 0) || !(i.height > 0) || !Array.isArray(i.strokes)) return undefined;
+  return { width: Number(i.width), height: Number(i.height), strokes: i.strokes.filter((s) => Array.isArray(s)).map((s) => s.map(Number)) };
 }
 
 function runHelper(args: string[], timeoutMs: number): Promise<Record<string, unknown>> {
@@ -74,7 +94,7 @@ function runHelper(args: string[], timeoutMs: number): Promise<Record<string, un
   });
 }
 
-// ── Handwriting reader: one helper process stays running so Apple's recogniser stays loaded ──
+// ── Handwriting reader: one helper process stays running so the recogniser (Apple's or Windows') stays loaded ──
 let reader: ChildProcess | null = null;
 let readerBuf = '';
 let readerSeq = 0;
@@ -118,9 +138,19 @@ function startReader(): ChildProcess | null {
   return p;
 }
 
-function readImage(file: string, timeoutMs = 30_000): Promise<Record<string, unknown>> {
+/**
+ * Reads handwriting. macOS reads the picture (Apple Vision). Windows reads the pen strokes themselves with
+ * the Windows ink recogniser (the picture is passed along in case this PC has no recogniser installed).
+ */
+function readImage(file: string, timeoutMs = 30_000, ink?: InkRequest): Promise<Record<string, unknown>> {
   const p = startReader();
-  if (!p?.stdin) return runHelper(['ocr', file], timeoutMs); // fall back to a one-off run
+  if (!p?.stdin) {
+    // Fall back to a one-off run.
+    if (!ink) return runHelper(['ocr', file], timeoutMs);
+    const req = path.join(path.dirname(file), 'ink.json');
+    fs.writeFileSync(req, JSON.stringify({ path: file, ...ink }));
+    return runHelper(['ink', req], timeoutMs);
+  }
   const id = ++readerSeq;
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
@@ -132,7 +162,7 @@ function readImage(file: string, timeoutMs = 30_000): Promise<Record<string, unk
       clearTimeout(timer);
       resolve(r);
     });
-    p.stdin!.write(JSON.stringify({ id, cmd: 'ocr', path: file }) + '\n');
+    p.stdin!.write(JSON.stringify(ink ? { id, cmd: 'ink', path: file, ...ink } : { id, cmd: 'ocr', path: file }) + '\n');
   });
 }
 
@@ -358,12 +388,12 @@ function registerIpc(): void {
     return true;
   });
 
-  ipcMain.handle('native:ocr', async (_e, png: ArrayBuffer) => {
+  ipcMain.handle('native:ocr', async (_e, png: ArrayBuffer, ink?: InkRequest) => {
     const dir = tempDir('tkb-ocr-');
     try {
       const file = path.join(dir, 'ink.png');
       fs.writeFileSync(file, Buffer.from(png));
-      const r = await readImage(file);
+      const r = await readImage(file, 30_000, isWin ? validInk(ink) : undefined);
       if (Array.isArray(r.lines)) {
         const f = textFixer();
         r.lines = (r.lines as { text: string; alternatives?: string[] }[]).map((l) => ({ ...l, ...f.improve({ text: l.text, alternatives: l.alternatives ?? [] }) }));
@@ -381,6 +411,7 @@ function registerIpc(): void {
       file = r.filePaths[0];
     }
     if (!/\.pdf$/i.test(file) || !fs.existsSync(file)) return { error: 'That is not a PDF file.' };
+    if (!isMac) return { error: PDF_UNAVAILABLE };
     const dir = tempDir('tkb-pdf-');
     try {
       const out = await runHelper(['pdf', file, dir, '144', '400'], 600_000);
@@ -549,7 +580,7 @@ void app.whenReady().then(() => {
   registerIpc();
   buildMenu();
   createPresenter();
-  // Load Apple's handwriting model in the background so the first conversion in class is quick.
+  // Load the handwriting model in the background so the first conversion in class is quick.
   setTimeout(() => {
     const dir = tempDir('tkb-warm-');
     const file = path.join(dir, 'warm.png');
