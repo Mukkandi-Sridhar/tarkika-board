@@ -1,0 +1,1 @@
+`words-en.txt.gz` is the `web2` word list (Webster's Second International, 1934, 234,936 words) as shipped in FreeBSD and macOS (`/usr/share/dict/web2`). Its copyright has lapsed; it is in the public domain. Tarkika Board uses it to tell ordinary English words from handwriting misreadings.

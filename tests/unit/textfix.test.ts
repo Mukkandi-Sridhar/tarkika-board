@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
+import * as zlib from 'node:zlib';
 import { TextFixer, editDistance } from '../../src/main/textfix';
 
-const hasDict = fs.existsSync('/usr/share/dict/words');
-const dict = new Set(
-  fs.existsSync('/usr/share/dict/words')
-    ? fs.readFileSync('/usr/share/dict/words', 'utf8').split('\n').map((w) => w.toLowerCase())
-    : ['taken', 'the', 'cat', 'sat', 'on', 'mat', 'window', 'hello', 'context', 'network', 'test', 'set', 'step'],
-);
+// The same English word list the app ships with (resources/words-en.txt.gz), so results match on every system.
+const dict = new Set(zlib.gunzipSync(fs.readFileSync('resources/words-en.txt.gz')).toString('utf8').split('\n').map((w) => w.trim().toLowerCase()).filter(Boolean));
 const f = new TextFixer(dict);
 
 describe('handwriting clean-up', () => {
@@ -33,7 +30,7 @@ describe('handwriting clean-up', () => {
     expect(f.improve({ text: 'Accuracy 95%', alternatives: [] }).text).toBe('Accuracy 95%');
     expect(f.improve({ text: 'RELU', alternatives: [] }).text).toBe('RELU');
   });
-  it.skipIf(!hasDict)('accepts plurals and verb forms of known words', () => {
+  it('accepts plurals and verb forms of known words', () => {
     expect(f.isKnown('networks')).toBe(true);
     expect(f.isKnown('learned')).toBe(true);
   });
@@ -58,7 +55,7 @@ describe('handwriting clean-up', () => {
     expect(bare.improve({ text: 'the boss said', alternatives: [] }).text).toBe('the boss said');
     expect(bare.improve({ text: 'the cat sat', alternatives: [] }).text).toBe('the cat sat');
   });
-  it.skipIf(!hasDict)('does not force phrases onto unrelated writing', () => {
+  it('does not force phrases onto unrelated writing', () => {
     expect(f.improve({ text: 'the boss said', alternatives: [] }).text).toBe('the boss said');
     expect(f.improve({ text: 'fine dining', alternatives: [] }).text).toBe('fine dining');
     expect(f.improve({ text: 'Plan A', alternatives: [] }).text).toBe('Plan A');

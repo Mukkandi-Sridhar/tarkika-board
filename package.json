@@ -109,7 +109,13 @@
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Tarkika-Board-${version}-windows-${arch}-setup.${ext}",
       "shortcutName": "Tarkika Board"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/words-en.txt.gz",
+        "to": "words-en.txt.gz"
+      }
+    ]
   },
   "license": "MIT",
   "repository": {
