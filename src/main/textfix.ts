@@ -65,7 +65,11 @@ function matchCase(original: string, word: string): string {
 }
 
 export class TextFixer {
-  constructor(private readonly dictionary: Set<string>) {}
+  /** Without a real English word list (e.g. on Windows) ordinary words can't be told from typos: leave them alone. */
+  private readonly hasDictionary: boolean;
+  constructor(private readonly dictionary: Set<string>) {
+    this.hasDictionary = dictionary.size > 10000;
+  }
 
   isKnown(word: string): boolean {
     const w = word.toLowerCase();
@@ -90,7 +94,7 @@ export class TextFixer {
         changes++;
         return 'AI';
       }
-      if (w.length < 4 || this.isKnown(w)) return w;
+      if (w.length < 4 || !this.hasDictionary || this.isKnown(w)) return w;
       const lw = w.toLowerCase();
       const limit = lw.length >= 7 ? 2 : 1;
       let best: string | null = null,
