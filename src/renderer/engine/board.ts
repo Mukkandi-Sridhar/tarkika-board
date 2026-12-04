@@ -2535,10 +2535,16 @@ export class Board {
   private async recognizeOnce(inks: InkShape[], zoom: number): Promise<ReadLine[]> {
     const { canvas: c, box, k, pad } = this.renderInkForOcr(inks, zoom);
     const blob: Blob = await new Promise((res) => c.toBlob((x) => res(x!), 'image/png'));
-    const r = await window.tkb.native.ocr(await blob.arrayBuffer());
-    if ('error' in r) throw new Error(r.error);
     const W = c.width,
       H = c.height;
+    // The pen strokes too, in the picture's pixels: Windows reads strokes, not pictures (macOS ignores them).
+    const strokes = inks.map((s) => {
+      const out: number[] = [];
+      for (let i = 0; i + 1 < s.points.length; i += 3) out.push(Math.round(((s.points[i] - box.minX) * k + pad) * 10) / 10, Math.round(((s.points[i + 1] - box.minY) * k + pad) * 10) / 10);
+      return out;
+    });
+    const r = await window.tkb.native.ocr(await blob.arrayBuffer(), { width: W, height: H, strokes });
+    if ('error' in r) throw new Error(r.error);
     return r.lines
       .filter((l: OcrLine) => l.text.trim())
       .map((l: OcrLine) => ({
