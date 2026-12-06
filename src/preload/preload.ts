@@ -36,7 +36,7 @@ const api: TkbApi = {
     writeClipboardImage: (asset) => ipcRenderer.invoke('assets:writeClipboardImage', asset),
   },
   native: {
-    ocr: (png) => ipcRenderer.invoke('native:ocr', png),
+    ocr: (png, ink) => ipcRenderer.invoke('native:ocr', png, ink),
     importPdf: (path) => ipcRenderer.invoke('native:importPdf', path),
     pathForFile: (file) => webUtils.getPathForFile(file),
   },

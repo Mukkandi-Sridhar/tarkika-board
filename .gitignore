@@ -8,3 +8,5 @@ tests/e2e/out/
 book-source/
 library-build/
 build/native/
+native/windows/bin/
+native/windows/obj/

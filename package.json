@@ -18,7 +18,7 @@
     "build:native": "node native/build.mjs",
     "test:handwriting": "npm run build && node tests/handwriting/run.mjs 200",
     "dist:mac": "npm run build && electron-builder --publish never --mac --universal",
-    "dist:win": "npm run build && electron-builder --publish never --win --x64 --arm64"
+    "dist:win": "cross-env TKB_HELPER_ARCHES=x64,arm64 npm run build && electron-builder --publish never --win --x64 --arm64"
   },
   "devDependencies": {
     "@fontsource/caveat": "5.3.0",
@@ -101,7 +101,13 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "build/native/win-${arch}/tkb-helper.exe",
+          "to": "tkb-helper.exe"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,

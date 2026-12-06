@@ -11,13 +11,20 @@ npm install
 npm start          # builds and opens the app
 ```
 
-On a Mac, `npm run build` also compiles the small Swift helper that reads handwriting (Apple Vision) and renders PDFs (PDFKit). It needs the Xcode command-line tools (`xcode-select --install`). On Windows and Linux the helper is skipped.
+`npm run build` also compiles a small native helper that reads handwriting:
+
+- **Mac:** Swift (`native/helper.swift`): Apple Vision reads a picture of the ink, PDFKit renders PDFs. Needs the Xcode command-line tools (`xcode-select --install`).
+- **Windows:** C# (`native/windows/`): the Windows ink recogniser reads the pen strokes themselves. Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download); it builds `build/native/win-<arch>/tkb-helper.exe` for your PC (`TKB_HELPER_ARCHES=x64,arm64` builds both, as `npm run dist:win` does). Without the SDK the helper is skipped and handwriting reading is off.
+- **Linux:** no helper yet.
+
+Both helpers speak the same protocol: `serve` reads one JSON request per line and answers one JSON line, `{lines: [{text, confidence, alternatives, box}]}` with the box normalised to the picture. The Mac reads `{cmd: "ocr", path}`; Windows reads `{cmd: "ink", width, height, strokes, path}` (strokes in the picture's pixels; it falls back to Windows OCR on the picture if no handwriting recogniser is installed).
 
 ## Before you open a pull request
 
 ```bash
 npm test                       # unit tests
 node tests/e2e/launch.mjs      # opens the app, draws, saves, reopens
+node tests/e2e/handwriting.mjs # known pen strokes → text, by hand and auto-convert (Mac and Windows)
 npm run test:e2e               # the full app suites (macOS)
 ```
 
@@ -31,7 +38,7 @@ All of them must pass. If you change how something behaves, add or change a test
 | `src/renderer/engine/` | The board itself: ink, rendering, undo store, auto-convert, shapes. No React. |
 | `src/renderer/ui/` | React UI: toolbars, panels, dialogs |
 | `src/shared/` | The board file format and the API between the two processes |
-| `native/` | The macOS helper (Swift) |
+| `native/` | The native helpers: macOS (Swift, `helper.swift`) and Windows (C#, `windows/`) |
 | `tests/` | Unit tests (Vitest), app tests (Playwright + Electron), handwriting test set |
 
 ## House rules
@@ -43,7 +50,7 @@ All of them must pass. If you change how something behaves, add or change a test
 
 ## Good first contributions
 
-- **Handwriting reading on Windows**, using the built-in Windows ink recogniser. Today it only works on macOS.
+- **Handwriting reading on a real Windows pen**: it is tested with generated strokes; tell us how it reads your writing.
 - **PDF import on Windows and Linux**, for example with pdf.js.
 - A **Linux build** (AppImage).
 - **Translations** of the interface.
