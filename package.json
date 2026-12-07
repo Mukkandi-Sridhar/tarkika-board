@@ -1,7 +1,7 @@
 {
   "name": "tarkika-board",
   "productName": "Tarkika Board",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A pen-first, offline teaching whiteboard: handwriting becomes typed text, a clean Stage window for screen sharing, slides, PDF, code and math.",
   "author": "Tarkika Board contributors",
   "main": "dist-electron/main/main.js",

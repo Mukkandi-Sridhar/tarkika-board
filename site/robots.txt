@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mukkandi-sridhar.github.io/tarkika-board/sitemap.xml
