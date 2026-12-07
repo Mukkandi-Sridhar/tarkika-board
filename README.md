@@ -1,21 +1,27 @@
 <div align="center">
 
-<img src="brand/kik-mark.svg" alt="" height="64" />
+<img src="brand/kik-mark.svg" alt="Tarkika Board logo" height="64" />
 
-# Tarkika Board
+# Tarkika Board: the free, open-source whiteboard for teaching with a pen
 
-**The whiteboard for people who teach with a pen.**
+**Write with a pen tablet, and your handwriting turns into clean typed text. Share a clean Stage window in Zoom, Google Meet or Microsoft Teams while your notes stay private.**
+Offline. No account, no cloud, no subscription. For Mac and Windows.
 
-Write by hand and it becomes clean typed text. Share a clean Stage window in Zoom, Meet or Teams while your notes stay private. Fully offline: no account, no cloud, no subscription.
+[**Download for Mac**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [**Download for Windows**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [Website and guides](https://mukkandi-sridhar.github.io/tarkika-board/) · [Report a bug](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose)
 
-[**Download for Mac**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [**Download for Windows**](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest) · [Report a bug](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose)
-
+[![Latest release](https://img.shields.io/github/v/release/Mukkandi-Sridhar/tarkika-board?label=download)](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest)
+[![Platforms: macOS and Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-informational)](https://github.com/Mukkandi-Sridhar/tarkika-board/releases/latest)
 [![CI](https://github.com/Mukkandi-Sridhar/tarkika-board/actions/workflows/ci.yml/badge.svg)](https://github.com/Mukkandi-Sridhar/tarkika-board/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/Mukkandi-Sridhar/tarkika-board?style=social)](https://github.com/Mukkandi-Sridhar/tarkika-board/stargazers)
 
-<img src="docs/images/board.png" alt="Tarkika Board: a typed title with a hand-drawn underline, a RAG pipeline diagram, an attention formula circled in pen, and a Python code block" width="900" />
+<img src="docs/images/board.png" alt="Tarkika Board digital whiteboard: a typed title with a hand-drawn underline, a RAG pipeline diagram, an attention formula circled in pen, a Python code block, and the ready-made AI diagrams panel" width="900" />
 
 </div>
+
+**Tarkika Board** is a digital whiteboard app for teachers, tutors, lecturers and anyone who explains things with a pen: online classes, recorded lessons, tutoring and talks. It's built for graphics tablets such as **XP-Pen, Wacom and Huion**: ink appears the instant the pen moves, handwriting becomes typed text by itself, and the audience only ever sees the board.
+
+If Tarkika Board helps you teach, please **star the repo**. It's how other teachers find it.
 
 ## Why
 
@@ -49,8 +55,8 @@ Get the latest version from [**Releases**](https://github.com/Mukkandi-Sridhar/t
 | | Mac (Intel and Apple Silicon, macOS 13+) | Windows 10 / 11 (x64 and ARM) |
 | --- | --- | --- |
 | Pen ink, Stage, slides, diagrams, code, math, images | ✅ | ✅ |
-| Handwriting → typed text | ✅ (Apple's on-device recogniser) | ✅ (Windows' own ink recogniser, reading your pen strokes; needs the English handwriting feature, which Windows usually has: *Settings › Time & language › Language › English › Handwriting*) |
-| PDF import | ✅ | 🚧 planned |
+| Handwriting → typed text | ✅ (Apple's on-device recogniser) | ✅ from v0.8.0 (Windows' own ink recogniser, reading your pen strokes; needs the English handwriting feature, which Windows usually has: *Settings › Time & language › Language › English › Handwriting*) |
+| PDF import | ✅ | 🚧 planned ([help wanted](CONTRIBUTING.md#good-first-contributions)) |
 
 The Windows build is new. It is built and tested automatically on Windows (including handwriting → text from known pen strokes), but nobody has used it with a real pen yet. Please [tell us how it goes](https://github.com/Mukkandi-Sridhar/tarkika-board/issues/new/choose).
 
@@ -90,6 +96,32 @@ Every shortcut can be changed in **Settings › Shortcuts**: click Change, then 
 - `Library/`: your image library.
 - `Backups/`: daily copies, kept for 30 days.
 
+## Questions
+
+### Is Tarkika Board free?
+Yes. It's free and open source under the [MIT license](LICENSE), with no account, no subscription and no paid tier.
+
+### Does it work offline?
+Yes, completely. Handwriting recognition runs on your own computer (Apple's recogniser on Mac, Windows' own ink recogniser on Windows), and nothing is uploaded anywhere.
+
+### Which pen tablets work?
+Any graphics tablet or pen display that works as a pen in macOS or Windows, such as XP-Pen, Wacom and Huion. Map the tablet's express keys to the shortcuts above. So far it has been tried with a real XP-Pen Deco mini7 V2; reports for other tablets are welcome.
+
+### Can I use it with Zoom, Google Meet or Microsoft Teams?
+Yes. Click **Open Stage** and share the "Tarkika Board — Stage" window instead of your screen. Your students see the board, your ink, the laser pointer and your pen position, but never your notes, library or tools. See [Teaching in a meeting](#teaching-in-a-meeting).
+
+### Does it turn handwriting into text?
+Yes, in English, on Mac and Windows. After a short pause your writing becomes typed text in the same place and at the same size. Press `K` to convert on demand, pick another reading from "Did you mean", or undo to get the ink back.
+
+### How is it different from Miro, Microsoft Whiteboard, OneNote or Excalidraw?
+Those are good tools for collaborating and taking notes, and most of them are online and need an account. Tarkika Board is a desktop app for one person teaching: it's offline, it puts the pen first, it converts handwriting live while you teach, and it gives you a separate Stage window so your audience never sees your private notes.
+
+### Is it good for teaching maths, coding or AI?
+Yes. It has LaTeX math typeset offline, syntax-coloured code blocks, and ready-made, editable diagrams for neural networks, transformers, attention, RAG, agents, embeddings and training loops.
+
+### Does it run on Linux, iPad or Android?
+Not yet. A Linux build is on the [roadmap](#roadmap), and help is welcome.
+
 ## Build from source
 
 ```bash
@@ -126,7 +158,7 @@ Ideas are welcome: [open an issue](https://github.com/Mukkandi-Sridhar/tarkika-b
 
 ## Contributing
 
-Pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers how the code is laid out, the house rules (never lose a teacher's work, never slow the pen) and good first tasks.
+Pull requests are welcome, and issues labelled [good first issue](https://github.com/Mukkandi-Sridhar/tarkika-board/labels/good%20first%20issue) are a good place to start. [CONTRIBUTING.md](CONTRIBUTING.md) covers how the code is laid out, the house rules (never lose a teacher's work, never slow the pen) and good first tasks.
 
 ## License
 
