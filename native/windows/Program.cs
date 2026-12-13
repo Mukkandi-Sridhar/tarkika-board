@@ -202,14 +202,31 @@ internal static class Program
             outLines.Add((JsonNode)new JsonObject
             {
                 ["text"] = best,
-                // The Windows recogniser gives no score. Its top reading is usually right; scribbles are
-                // filtered by the app's own size checks.
-                ["confidence"] = 0.9,
+                ["confidence"] = Confidence(best),
                 ["alternatives"] = new JsonArray(alts.Select(a => (JsonNode)JsonValue.Create(a)!).ToArray()),
                 ["box"] = new JsonArray(x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H),
             });
         }
         return outLines;
+    }
+
+    static readonly HashSet<string> ShortWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "an", "as", "at", "be", "by", "do", "go", "he", "hi", "if", "in", "is", "it", "me", "my", "no", "of", "ok",
+        "on", "or", "so", "to", "up", "us", "we", "ai", "ml", "id", "pi",
+    };
+
+    /// The Windows recogniser gives no score, and it reads something even in a tick, a dot or a small
+    /// circle ("v", "o", "0"). Apple's recogniser scores those low, and the app leaves low-scored one- and
+    /// two-letter readings as ink when it converts by itself. So: longer readings and real short words get
+    /// a high score; any other one- or two-character reading gets a low one. (K still converts them.)
+    internal static double Confidence(string text)
+    {
+        var core = new string(text.Where(char.IsLetterOrDigit).ToArray());
+        if (core.Length > 2) return 0.9;
+        if (core.Length == 2 && (ShortWords.Contains(core) || core.All(char.IsDigit))) return 0.9;
+        if (core.Length == 1 && core[0] >= '2' && core[0] <= '9') return 0.9;
+        return 0.5;
     }
 
     // ───────────── ocr: Windows.Media.Ocr on a picture (fallback when there is no ink recogniser) ─────────────

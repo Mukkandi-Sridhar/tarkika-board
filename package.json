@@ -114,6 +114,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Tarkika-Board-${version}-windows-${arch}-setup.${ext}",
+      "buildUniversalInstaller": false,
       "shortcutName": "Tarkika Board"
     },
     "extraResources": [

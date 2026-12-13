@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { Storage, atomicWrite, dayStamp } from '../../src/main/storage';
+import { Storage, atomicWrite, dayStamp, renameRetrying } from '../../src/main/storage';
 import { Library } from '../../src/main/library';
 import { migrateBoard, SCHEMA_VERSION, type BoardDoc } from '../../src/shared/model';
 
@@ -145,5 +145,40 @@ describe('library', () => {
     const file = d.items[0].file!;
     lib.remove(d.items[0].id);
     expect(fs.existsSync(lib.imagePath(file)!)).toBe(true);
+  });
+});
+
+describe('saving while Windows briefly holds the file', () => {
+  const busy = (code: string) => Object.assign(new Error(code), { code });
+
+  it('retries a replace that fails for a moment (antivirus, search indexer) and then succeeds', () => {
+    const from = path.join(dir, 'a.tmp'), to = path.join(dir, 'a.json');
+    fs.writeFileSync(from, 'new');
+    let calls = 0;
+    renameRetrying(from, to, 12, (a, b) => {
+      if (++calls <= 2) throw busy(calls === 1 ? 'EPERM' : 'EBUSY');
+      fs.renameSync(a, b);
+    });
+    expect(calls).toBe(3);
+    expect(fs.readFileSync(to, 'utf8')).toBe('new');
+  });
+
+  it('gives up after a while, leaves the old file alone and removes the temp file', () => {
+    const from = path.join(dir, 'b.tmp'), to = path.join(dir, 'b.json');
+    fs.writeFileSync(from, 'new');
+    fs.writeFileSync(to, 'old');
+    let calls = 0;
+    expect(() => renameRetrying(from, to, 3, () => { calls++; throw busy('EACCES'); })).toThrow('EACCES');
+    expect(calls).toBe(3);
+    expect(fs.readFileSync(to, 'utf8')).toBe('old');
+    expect(fs.existsSync(from)).toBe(false);
+  });
+
+  it('does not retry other errors', () => {
+    const from = path.join(dir, 'c.tmp');
+    fs.writeFileSync(from, 'x');
+    let calls = 0;
+    expect(() => renameRetrying(from, path.join(dir, 'c.json'), 12, () => { calls++; throw busy('ENOSPC'); })).toThrow('ENOSPC');
+    expect(calls).toBe(1);
   });
 });

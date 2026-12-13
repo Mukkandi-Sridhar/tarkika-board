@@ -12,6 +12,7 @@ import { CodeEditor, MathEditor } from './BlockEditors';
 import { SettingsDialog } from './SettingsDialog';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { BoardsDialog } from './BoardsDialog';
+import { IS_MAC } from './platform';
 
 const CLIP_PREFIX = 'tarkika-board/shapes:';
 const HOLD_MS = 350;
@@ -326,6 +327,12 @@ function Workspace(props: {
       }
       const combo = comboFromEvent(e);
       if (!combo) return;
+      // Duplicate and Select All live in the Edit menu; on Windows/Linux the menu leaves the keys to the page.
+      if (!IS_MAC && (combo === 'Mod+D' || combo === 'Mod+A')) {
+        e.preventDefault();
+        if (!e.repeat) (combo === 'Mod+D' ? board.duplicate() : board.selectAll());
+        return;
+      }
       const action = lookup.current.get(combo);
       if (!action) return;
       e.preventDefault();
@@ -369,6 +376,14 @@ function Workspace(props: {
     if (!board) return;
     const h = (e: Event) => {
       const a = (e as CustomEvent<string>).detail;
+      // Typing in a text box, a code or formula editor, the title or a dialog: undo, redo and select all
+      // belong to that box, not the board (a Mac menu shortcut arrives here even while you type).
+      const el = document.activeElement;
+      const typing = el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+      if ((typing || dialogOpenRef.current) && ['undo', 'redo', 'selectAll', 'duplicate'].includes(a)) {
+        if (typing && a !== 'duplicate') document.execCommand(a);
+        return;
+      }
       if (a === 'undo') board.undo();
       else if (a === 'redo') board.redo();
       else if (a === 'duplicate') board.duplicate();
