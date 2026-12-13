@@ -38,7 +38,10 @@ const DEV_URL = 'http://localhost:5199';
 if (process.env.TKB_USER_DATA) app.setPath('userData', process.env.TKB_USER_DATA);
 
 // Only one copy of the app at a time, so two windows can never write the same board.
-if (!app.requestSingleInstanceLock()) app.quit();
+// A second launch (e.g. a double-click on the icon) only brings the first window forward: it exits at
+// once, before it creates a window, starts the helper or touches the data folder.
+const isPrimary = app.requestSingleInstanceLock();
+if (!isPrimary) app.exit(0);
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'tkb', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
@@ -83,7 +86,7 @@ function runHelper(args: string[], timeoutMs: number): Promise<Record<string, un
   return new Promise((resolve) => {
     const exe = helperPath();
     if (!fs.existsSync(exe)) return resolve({ error: HELPER_MISSING });
-    execFile(exe, args, { timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 }, (err, stdout) => {
+    execFile(exe, args, { timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, windowsHide: true }, (err, stdout) => {
       try {
         const out = JSON.parse(String(stdout).trim().split('\n').pop() || '{}');
         resolve(out);
@@ -104,7 +107,8 @@ function startReader(): ChildProcess | null {
   if (reader && reader.exitCode === null && !reader.killed) return reader;
   const exe = helperPath();
   if (!fs.existsSync(exe)) return null;
-  const p = spawn(exe, ['serve'], { stdio: ['pipe', 'pipe', 'ignore'] });
+  // windowsHide: the Windows helper is a console program; without it Windows opens an empty console window.
+  const p = spawn(exe, ['serve'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
   readerBuf = '';
   // Writing to a reader that just died must never crash the app; the waiting request gets an error instead.
   p.stdin?.on('error', () => p.kill());
@@ -188,14 +192,17 @@ function writeSettings(values: Record<string, unknown>): void {
   atomicWrite(settingsFile(), JSON.stringify({ ...readSettings(), ...values }, null, 2));
 }
 
+const appPage = (): string => (isDev ? `${DEV_URL}/` : pathToFileURL(path.join(__dirname, '../../dist/index.html')).href);
+
 function rendererUrl(query: string): string {
-  return isDev ? `${DEV_URL}/?${query}` : `${pathToFileURL(path.join(__dirname, '../../dist/index.html')).href}?${query}`;
+  return `${appPage()}?${query}`;
 }
 
 function hardenWindow(win: BrowserWindow): void {
-  // Never navigate away from the app or open other windows from inside it.
+  // Never navigate away from the app's own page or open other windows from inside it. (A file dropped
+  // outside the board would otherwise replace the app with that file, on your screen and on the Stage.)
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith(isDev ? DEV_URL : 'file://')) e.preventDefault();
+    if (url.split(/[?#]/)[0] !== appPage()) e.preventDefault();
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) void shell.openExternal(url);
@@ -509,14 +516,16 @@ function buildMenu(): void {
       {
         label: 'Edit',
         submenu: [
-          { label: 'Undo', accelerator: 'CmdOrCtrl+Z', click: send('undo') },
-          { label: 'Redo', accelerator: 'CmdOrCtrl+Shift+Z', click: send('redo') },
+          // On Windows/Linux the page handles these keys itself (so a text box keeps its own undo and select
+          // all); the menu only shows them. On a Mac the menu always gets them first, and the page decides.
+          { label: 'Undo', accelerator: 'CmdOrCtrl+Z', registerAccelerator: isMac, click: send('undo') },
+          { label: 'Redo', accelerator: 'CmdOrCtrl+Shift+Z', registerAccelerator: isMac, click: send('redo') },
           { type: 'separator' },
           { role: 'cut' },
           { role: 'copy' },
           { role: 'paste' },
-          { label: 'Duplicate', accelerator: 'CmdOrCtrl+D', click: send('duplicate') },
-          { label: 'Select All', accelerator: 'CmdOrCtrl+A', click: send('selectAll') },
+          { label: 'Duplicate', accelerator: 'CmdOrCtrl+D', registerAccelerator: isMac, click: send('duplicate') },
+          { label: 'Select All', accelerator: 'CmdOrCtrl+A', registerAccelerator: isMac, click: send('selectAll') },
         ],
       },
       {
@@ -557,6 +566,7 @@ app.on('web-contents-created', (_e, wc) => {
 });
 
 void app.whenReady().then(() => {
+  if (!isPrimary) return;
   // The app never needs camera, microphone, location or notifications: refuse every permission request.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   session.defaultSession.setPermissionCheckHandler(() => false);

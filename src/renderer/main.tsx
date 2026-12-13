@@ -18,5 +18,10 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 const mode = new URLSearchParams(location.search).get('mode') === 'stage' || window.tkb?.isStage ? 'stage' : 'presenter';
 document.documentElement.dataset.mode = mode;
 
+// A file dropped anywhere but the board (top bar, panels, the Stage window) must not open in the window.
+// The board's own drop handler runs first; this only stops the browser's default "open the file".
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
 document.documentElement.classList.add(/Mac/i.test(navigator.userAgent) ? 'mac' : 'not-mac');
 createRoot(document.getElementById('root')!).render(<ErrorBoundary>{mode === 'stage' ? <Stage /> : <App />}</ErrorBoundary>);

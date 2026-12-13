@@ -37,6 +37,19 @@ try {
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   check((await win.evaluate(() => window.__tkbBoard.store.size)) === 0, 'undo removes it');
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z');
+  // Menu Undo / Select All while typing in a text box act on the text box, not the board.
+  await win.locator('.title-input').click();
+  await win.keyboard.type(' x');
+  for (const action of ['undo', 'selectAll']) await app.evaluate(({ BrowserWindow }, a) => BrowserWindow.getAllWindows()[0].webContents.send('menu:action', a), action);
+  await win.waitForTimeout(200);
+  const afterMenu = await win.evaluate(() => ({ shapes: window.__tkbBoard.store.size, selected: window.__tkbBoard.selection.size }));
+  check(afterMenu.shapes === 1 && afterMenu.selected === 0, `menu Undo and Select All while typing leave the board alone (${JSON.stringify(afterMenu)})`);
+  await win.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  // A file dropped outside the board (or any navigation) never replaces the app.
+  const pageUrl = win.url();
+  await win.evaluate((u) => { location.href = u; }, new URL('../../docs/images/board.png', import.meta.url).href).catch(() => {});
+  await win.waitForTimeout(800);
+  check(win.url() === pageUrl && (await win.evaluate(() => !!window.__tkbBoard)), 'the window cannot be navigated away to a file');
   await win.waitForTimeout(1500); // autosave
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await app.close();

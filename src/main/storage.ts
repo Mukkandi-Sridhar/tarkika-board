@@ -29,7 +29,27 @@ export function atomicWrite(file: string, data: string | Uint8Array): void {
   } finally {
     fs.closeSync(fd);
   }
-  fs.renameSync(tmp, file);
+  renameRetrying(tmp, file);
+}
+
+/**
+ * On Windows, antivirus and the search indexer briefly hold files open, and replacing one then fails with
+ * EPERM/EBUSY/EACCES for a moment. Retry for up to about a second before giving up (and tidy the temp file).
+ */
+export function renameRetrying(from: string, to: string, tries = 12, rename: (a: string, b: string) => void = fs.renameSync): void {
+  for (let i = 0; ; i++) {
+    try {
+      rename(from, to);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (i >= tries - 1 || !(code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) {
+        fs.rmSync(from, { force: true });
+        throw err;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20 + i * 10);
+    }
+  }
 }
 
 export function readJson(file: string): unknown {

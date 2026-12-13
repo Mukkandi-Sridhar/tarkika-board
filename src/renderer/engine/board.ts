@@ -242,7 +242,11 @@ export class Board {
     this.raf = requestAnimationFrame(this.frame);
   }
 
+  /** Set when another board is opened. A reading that comes back afterwards is dropped, never applied. */
+  private disposed = false;
+
   dispose(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.holdWriting();
     if (this.paintTimer) clearTimeout(this.paintTimer);
@@ -693,7 +697,7 @@ export class Board {
     this.overlayDirty = true;
     const d = this.store.doc;
     this.emitUi({ canUndo: this.store.canUndo(), canRedo: this.store.canRedo(), title: d.title, theme: d.theme, background: d.background });
-    if (this.mode === 'presenter' && source !== 'remote') {
+    if (this.mode === 'presenter' && source !== 'remote' && !this.disposed) {
       this.scheduleSave();
       if (this.stageOpen) window.tkb.stage.send({ kind: 'ops', ops });
     }
@@ -1520,7 +1524,7 @@ export class Board {
   private noReaderToldOnce = false;
 
   private async autoReadWriting(inks: InkShape[], retry = false): Promise<void> {
-    if (!inks.length) return;
+    if (!inks.length || this.disposed) return;
     // Big single strokes (drawings, scribbles) are not handwriting.
     const letterish = inks.filter((s) => {
       const b = boundsOf(s);
@@ -1534,13 +1538,16 @@ export class Board {
       const ctx = !retry ? this.lineContextFor(inks) : null;
       if (ctx) {
         const withCtx = await this.recognizeInk([...ctx.inks, ...inks]);
+        if (this.disposed) return;
         const tail = withCtx.length === 1 ? continuation(ctx.text.text, withCtx[0].text) : null;
         this.trace(`read in context of “${ctx.text.text}”: ${withCtx.map((l) => `"${l.text}"`).join(' / ')} → ${tail === null ? 'no match' : `+“${tail}”`}`);
         if (tail !== null && /[A-Za-z0-9]/.test(tail) && this.appendRead(ctx.text, inks, tail, withCtx[0].alternatives)) return;
       }
       lines = await this.recognizeInk(inks);
+      if (this.disposed) return;
       this.trace(`read ${inks.length} strokes: ${lines.map((l) => `"${l.text}" ${Math.round(l.confidence * 100)}%`).join(' / ') || '(nothing)'}`);
     } catch (err) {
+      if (this.disposed) return;
       this.trace(`read failed: ${(err as Error).message}`);
       // No reader on this system (e.g. Windows for now): say so once, then keep the ink as it is.
       if (/not available on this system/.test((err as Error).message)) {
@@ -2578,6 +2585,7 @@ export class Board {
     } finally {
       this.emitUi({ converting: false });
     }
+    if (this.disposed) return;
     if (!lines.length) {
       this.onToast?.('Could not read that. Try writing a little larger and clearer.');
       return;

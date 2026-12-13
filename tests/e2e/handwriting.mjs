@@ -81,6 +81,16 @@ if (process.platform === 'win32') {
       return { width: Math.max(a.width, b.width), height: a.height + b.height, strokes: [...a.strokes, ...b.strokes.map((s) => s.map((v, i) => (i % 2 ? v + a.height : v)))] };
     })() });
     check(two.lines?.length === 2 && loose(two.lines[0].text) === 'hello' && loose(two.lines[1].text) === 'world', `two written lines come back as two lines, top first (read ${JSON.stringify(two.lines?.map((l) => l.text) ?? two.error)})`);
+    // A small circle or a tick is not a word: one-letter readings come back with a low score, so
+    // auto-convert leaves them as ink (Apple's recogniser does the same with its own scores).
+    const ring = Array.from({ length: 33 }, (_, i) => [100 + 22 * Math.cos((i / 32) * 2 * Math.PI), 100 + 22 * Math.sin((i / 32) * 2 * Math.PI)]).flat();
+    const tick = [80, 100, 92, 116, 98, 124, 110, 104, 124, 80];
+    for (const [name, stroke] of [['small circle', ring], ['tick', tick]]) {
+      const d = await ask({ cmd: 'ink', width: 200, height: 200, strokes: [stroke.map((v) => +v.toFixed(1))] });
+      const short = (d.lines ?? []).filter((l) => l.text.replace(/[^A-Za-z0-9]/g, '').length <= 1);
+      console.log(`    ${name} read as ${JSON.stringify((d.lines ?? []).map((l) => [l.text, l.confidence]))}`);
+      check(short.every((l) => l.confidence < 0.6), `a ${name} read as one letter gets a low score`);
+    }
     p.stdin.end();
   }
 }
